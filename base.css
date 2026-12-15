@@ -1,0 +1,200 @@
+/* ==========================================================================
+   CourseNest — Base Universal Celestial Campus Canvas & Typography
+   ========================================================================== */
+
+:root {
+  --cosmos-bg: radial-gradient(ellipse at top, #131B3A 0%, #090D1E 55%, #050711 100%);
+  --nebula-a: rgba(124, 58, 237, 0.14);
+  --nebula-b: rgba(6, 182, 212, 0.12);
+  --nebula-c: rgba(245, 158, 11, 0.10);
+
+  --accent-primary: #38BDF8;
+  --accent-secondary: #F59E0B;
+  --accent-tertiary: #A78BFA;
+  --accent-emerald: #34D399;
+  --accent-rose: #FB7185;
+
+  --ink-primary: #F8FAFC;
+  --ink-secondary: #CBD5E1;
+  --ink-muted: #94A3B8;
+
+  --surface-glass: rgba(17, 25, 54, 0.78);
+  --surface-glass-strong: rgba(12, 18, 42, 0.94);
+  --surface-border: rgba(255, 255, 255, 0.12);
+  --surface-border-strong: rgba(56, 189, 248, 0.36);
+
+  --shadow-card: 0 14px 36px -10px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --shadow-hover: 0 22px 50px -10px rgba(0, 0, 0, 0.75), 0 0 28px rgba(56, 189, 248, 0.16);
+  --shadow-elevated: 0 28px 68px -12px rgba(0, 0, 0, 0.78);
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
+
+  --font-brand: 'Cormorant Garamond', 'Cinzel Decorative', Georgia, serif;
+  --font-display-ornament: 'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+
+  --max-width: 1280px;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+html[data-font-scale="sm"] { font-size: 14.5px; }
+html[data-font-scale="md"] { font-size: 16px; }
+html[data-font-scale="lg"] { font-size: 18px; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--ink-primary);
+  line-height: 1.62;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow-x: hidden;
+  background: var(--cosmos-bg);
+  background-color: #050711;
+  background-attachment: fixed;
+}
+
+/* Twinkling Starfield & Constellation Grid */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -2;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480' viewBox='0 0 480 480'%3E%3Cg fill='none'%3E%3Ccircle cx='240' cy='240' r='115' stroke='%2394A3B8' stroke-opacity='0.06' stroke-dasharray='4 8'/%3E%3Ccircle cx='240' cy='240' r='195' stroke='%2394A3B8' stroke-opacity='0.045'/%3E%3Cpath d='M0 240H480 M240 0V480' stroke='%2394A3B8' stroke-opacity='0.035'/%3E%3Ccircle cx='42' cy='58' r='1.5' fill='%23F8FAFC' fill-opacity='0.9'/%3E%3Ccircle cx='144' cy='96' r='1.1' fill='%2338BDF8' fill-opacity='0.85'/%3E%3Ccircle cx='320' cy='46' r='1.7' fill='%23FDE68A' fill-opacity='0.95'/%3E%3Ccircle cx='412' cy='128' r='1.1' fill='%23FFFFFF' fill-opacity='0.75'/%3E%3Ccircle cx='88' cy='214' r='1.4' fill='%23A78BFA' fill-opacity='0.85'/%3E%3Ccircle cx='298' cy='198' r='1' fill='%23FFFFFF' fill-opacity='0.65'/%3E%3Ccircle cx='440' cy='276' r='1.5' fill='%2338BDF8' fill-opacity='0.85'/%3E%3Ccircle cx='66' cy='368' r='1.2' fill='%23FDE68A' fill-opacity='0.75'/%3E%3Ccircle cx='188' cy='342' r='1.6' fill='%23FFFFFF' fill-opacity='0.9'/%3E%3Ccircle cx='356' cy='390' r='1.2' fill='%23F8FAFC' fill-opacity='0.8'/%3E%3Ccircle cx='246' cy='444' r='1.2' fill='%2338BDF8' fill-opacity='0.75'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 480px 480px;
+  animation: twinkle 8s ease-in-out infinite alternate;
+}
+
+/* Drifting Aurora Nebula Layer */
+body::after {
+  content: "";
+  position: fixed;
+  inset: -16%;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 16% 18%, var(--nebula-a) 0%, transparent 42%),
+    radial-gradient(circle at 84% 22%, var(--nebula-b) 0%, transparent 44%),
+    radial-gradient(circle at 64% 82%, var(--nebula-c) 0%, transparent 46%);
+  animation: nebulaFloat 22s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  0% { opacity: 0.62; transform: translateY(0px); }
+  50% { opacity: 0.96; }
+  100% { opacity: 0.72; transform: translateY(-6px); }
+}
+
+@keyframes nebulaFloat {
+  0% { transform: scale(1) translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: scale(1.06) translate3d(2%, -1.5%, 0) rotate(1.5deg); }
+  100% { transform: scale(1.02) translate3d(-1.5%, 1.5%, 0) rotate(-1deg); }
+}
+
+html[lang="ta"] body {
+  line-height: 1.72;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img, svg {
+  display: block;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 22px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 999;
+  background: #38BDF8;
+  color: #050711;
+  font-weight: 800;
+  padding: 8px 14px;
+  border-radius: 8px;
+}
+
+.skip-link:focus {
+  left: 12px;
+}
+
+.glass-card {
+  background: var(--surface-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-lg);
+}
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+  }
+
+  body::before, body::after,
+  .utility-bar, .site-header, .jump-nav, .dossier-actions,
+  .proximity-bar, .shortlist-drawer, .drawer-backdrop, .site-footer,
+  .modal-backdrop, .col-link-pill {
+    display: none !important;
+  }
+
+  .glass-card, .elig-box, .career-box, .roadmap-step, .snapshot-box, .table-scroll {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border: 1px solid #CBD5E1 !important;
+    break-inside: avoid;
+  }
+
+  h1, h2, h3, h4, strong, p, td, th, span {
+    color: #0F172A !important;
+  }
+}
