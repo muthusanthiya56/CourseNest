@@ -1,0 +1,179 @@
+/* ==========================================================================
+   CourseNest — 33 Dynamic Department Themes & SVG Motion Keyframes
+   ========================================================================== */
+
+body[data-dept-theme="engineering"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #0C254A 0%, #07122B 55%, #030816 100%);
+  --nebula-a: rgba(37, 99, 235, 0.24); --nebula-b: rgba(6, 182, 212, 0.20); --accent-primary: #38BDF8;
+}
+body[data-dept-theme="cs"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #211047 0%, #0C0A24 55%, #050411 100%);
+  --nebula-a: rgba(139, 92, 246, 0.26); --nebula-b: rgba(16, 185, 129, 0.18); --accent-primary: #34D399;
+}
+body[data-dept-theme="commerce"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #08332C 0%, #061A1B 55%, #040C0E 100%);
+  --nebula-a: rgba(16, 185, 129, 0.22); --nebula-b: rgba(245, 158, 11, 0.20); --accent-primary: #FBBF24;
+}
+body[data-dept-theme="agriculture"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #11381F 0%, #071D12 55%, #040E09 100%);
+  --nebula-a: rgba(34, 197, 94, 0.22); --nebula-b: rgba(234, 179, 8, 0.18); --accent-primary: #4ADE80;
+}
+body[data-dept-theme="veterinary-fisheries"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #0B3646 0%, #061926 55%, #030B14 100%);
+  --nebula-a: rgba(20, 184, 166, 0.24); --nebula-b: rgba(251, 113, 133, 0.14); --accent-primary: #2DD4BF;
+}
+body[data-dept-theme="medical"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #3D0D22 0%, #19091A 55%, #08040E 100%);
+  --nebula-a: rgba(244, 63, 94, 0.24); --nebula-b: rgba(6, 182, 212, 0.18); --accent-primary: #FB7185;
+}
+body[data-dept-theme="law"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #3B1224 0%, #1B0917 55%, #0A040C 100%);
+  --nebula-a: rgba(190, 18, 60, 0.20); --nebula-b: rgba(217, 119, 6, 0.22); --accent-primary: #FCD34D;
+}
+body[data-dept-theme="hotel-management"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #421C0D 0%, #1E0B15 55%, #0B040A 100%);
+  --nebula-a: rgba(249, 115, 22, 0.22); --nebula-b: rgba(217, 70, 239, 0.18); --accent-primary: #FB923C;
+}
+body[data-dept-theme="fine-arts"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #103A44 0%, #240D32 55%, #090514 100%);
+  --nebula-a: rgba(20, 184, 166, 0.22); --nebula-b: rgba(244, 63, 94, 0.20); --accent-primary: #2DD4BF;
+}
+body[data-dept-theme="architecture"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #3D1F18 0%, #161838 55%, #070817 100%);
+  --nebula-a: rgba(234, 88, 12, 0.20); --nebula-b: rgba(99, 102, 241, 0.22); --accent-primary: #FDBA74;
+}
+body[data-dept-theme="arts"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #2E1344 0%, #150B29 55%, #070514 100%);
+  --nebula-a: rgba(168, 85, 247, 0.24); --nebula-b: rgba(245, 158, 11, 0.16); --accent-primary: #C084FC;
+}
+body[data-dept-theme="education"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #172B4D 0%, #0D1830 55%, #050915 100%);
+  --nebula-a: rgba(245, 158, 11, 0.22); --nebula-b: rgba(56, 189, 248, 0.22); --accent-primary: #FCD34D;
+}
+body[data-dept-theme="science"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #171E4F 0%, #0A1130 55%, #040716 100%);
+  --nebula-a: rgba(99, 102, 241, 0.24); --nebula-b: rgba(45, 212, 191, 0.20); --accent-primary: #5EEAD4;
+}
+body[data-dept-theme="media"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #3D0E2F 0%, #170826 55%, #070312 100%);
+  --nebula-a: rgba(236, 72, 153, 0.22); --nebula-b: rgba(251, 191, 36, 0.18); --accent-primary: #F472B6;
+}
+body[data-dept-theme="marine-aviation"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #092B4C 0%, #06152B 55%, #030816 100%);
+  --nebula-a: rgba(14, 165, 233, 0.24); --nebula-b: rgba(56, 189, 248, 0.18); --accent-primary: #38BDF8;
+}
+body[data-dept-theme="fashion-textile"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #441236 0%, #1F0922 55%, #0B0410 100%);
+  --nebula-a: rgba(244, 114, 182, 0.24); --nebula-b: rgba(251, 191, 36, 0.20); --accent-primary: #F472B6;
+}
+body[data-dept-theme="biotech"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #0B3831 0%, #170F38 55%, #050714 100%);
+  --nebula-a: rgba(16, 185, 129, 0.24); --nebula-b: rgba(139, 92, 246, 0.24); --accent-primary: #34D399;
+}
+body[data-dept-theme="sports-yoga"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #431B0B 0%, #0A2528 55%, #040D11 100%);
+  --nebula-a: rgba(249, 115, 22, 0.24); --nebula-b: rgba(20, 184, 166, 0.22); --accent-primary: #FB923C;
+}
+body[data-dept-theme="library-science"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #1E294E 0%, #11162F 55%, #060916 100%);
+  --nebula-a: rgba(56, 189, 248, 0.18); --nebula-b: rgba(245, 158, 11, 0.20); --accent-primary: #93C5FD;
+}
+body[data-dept-theme="psychology"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #28194B 0%, #110F2E 55%, #060516 100%);
+  --nebula-a: rgba(167, 139, 250, 0.25); --nebula-b: rgba(45, 212, 191, 0.18); --accent-primary: #C4B5FD;
+}
+body[data-dept-theme="social-work"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #3C1826 0%, #121D2E 55%, #060914 100%);
+  --nebula-a: rgba(251, 113, 133, 0.20); --nebula-b: rgba(52, 211, 153, 0.18); --accent-primary: #FDA4AF;
+}
+body[data-dept-theme="public-administration"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #172A4D 0%, #121833 55%, #060814 100%);
+  --nebula-a: rgba(59, 130, 246, 0.22); --nebula-b: rgba(245, 158, 11, 0.22); --accent-primary: #FCD34D;
+}
+body[data-dept-theme="political-science"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #102B46 0%, #1D123A 55%, #060714 100%);
+  --nebula-a: rgba(56, 189, 248, 0.22); --nebula-b: rgba(168, 85, 247, 0.20); --accent-primary: #60A5FA;
+}
+body[data-dept-theme="economics"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #0E2F3A 0%, #131B36 55%, #050914 100%);
+  --nebula-a: rgba(16, 185, 129, 0.20); --nebula-b: rgba(251, 191, 36, 0.22); --accent-primary: #FDE68A;
+}
+body[data-dept-theme="mathematics-statistics"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #181E52 0%, #0C1030 55%, #040614 100%);
+  --nebula-a: rgba(99, 102, 241, 0.26); --nebula-b: rgba(56, 189, 248, 0.22); --accent-primary: #818CF8;
+}
+body[data-dept-theme="environmental-science"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #0D3A33 0%, #081E24 55%, #030B10 100%);
+  --nebula-a: rgba(52, 211, 153, 0.24); --nebula-b: rgba(14, 165, 233, 0.20); --accent-primary: #34D399;
+}
+body[data-dept-theme="geology"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #3D2414 0%, #1A141E 55%, #09060C 100%);
+  --nebula-a: rgba(217, 119, 6, 0.24); --nebula-b: rgba(20, 184, 166, 0.16); --accent-primary: #F59E0B;
+}
+body[data-dept-theme="forensic-science"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #142246 0%, #1A0E2E 55%, #050612 100%);
+  --nebula-a: rgba(6, 182, 212, 0.24); --nebula-b: rgba(244, 63, 94, 0.20); --accent-primary: #22D3EE;
+}
+body[data-dept-theme="pharmacy"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #0C3542 0%, #0E1736 55%, #040814 100%);
+  --nebula-a: rgba(45, 212, 191, 0.22); --nebula-b: rgba(124, 58, 237, 0.20); --accent-primary: #2DD4BF;
+}
+body[data-dept-theme="rehabilitation"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #1A334A 0%, #121E36 55%, #050916 100%);
+  --nebula-a: rgba(56, 189, 248, 0.20); --nebula-b: rgba(52, 211, 153, 0.20); --accent-primary: #6EE7B7;
+}
+body[data-dept-theme="optometry"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #142B4F 0%, #091832 55%, #040815 100%);
+  --nebula-a: rgba(56, 189, 248, 0.26); --nebula-b: rgba(192, 132, 252, 0.18); --accent-primary: #38BDF8;
+}
+body[data-dept-theme="nursing"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #36122E 0%, #13132E 55%, #060614 100%);
+  --nebula-a: rgba(244, 114, 182, 0.22); --nebula-b: rgba(56, 189, 248, 0.18); --accent-primary: #F472B6;
+}
+body[data-dept-theme="dental-technology"] {
+  --cosmos-bg: radial-gradient(ellipse at top, #0F3347 0%, #0B1932 55%, #040915 100%);
+  --nebula-a: rgba(125, 211, 252, 0.22); --nebula-b: rgba(167, 139, 250, 0.16); --accent-primary: #7DD3FC;
+}
+
+/* SVG Motion Keyframes */
+@keyframes orbitPulse {
+  0%, 100% { transform: scale(1); opacity: 0.78; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+@keyframes gentleFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes spinReverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+@keyframes pulseNode {
+  0%, 100% { opacity: 0.55; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+@keyframes waveShift {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(8px); }
+}
+@keyframes scaleTilt {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+@keyframes ecgPulse {
+  0% { stroke-dashoffset: 320; }
+  100% { stroke-dashoffset: 0; }
+}
+
+.anim-float { animation: gentleFloat 4.5s ease-in-out infinite; }
+.anim-orbit { animation: orbitPulse 3.6s ease-in-out infinite; transform-origin: center; }
+.anim-spin { animation: spinSlow 16s linear infinite; transform-box: fill-box; transform-origin: center; }
+.anim-spin-rev { animation: spinReverse 12s linear infinite; transform-box: fill-box; transform-origin: center; }
+.anim-pulse { animation: pulseNode 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.anim-wave { animation: waveShift 5s ease-in-out infinite; }
+.anim-tilt { animation: scaleTilt 4.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.anim-ecg { stroke-dasharray: 320; animation: ecgPulse 3s linear infinite; }
