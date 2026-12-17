@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en" data-font-scale="md">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Institution Profile &amp; Verification Dossier | CourseNest</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090D1E'/%3E%3Cpath d='M12 42c6 10 34 10 40 0' stroke='%23F59E0B' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M32 14l14 7-14 7-14-7z' fill='%2338BDF8'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cormorant+Garamond:ital,wght@0,700;1,700&family=Noto+Sans+Tamil:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/themes.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body data-page="college">
+  <a href="#mainContent" class="skip-link" data-i18n="skipLink">Skip to main content</a>
+
+  <div class="utility-bar">
+    <div class="container utility-inner">
+      <div class="utility-badge" data-i18n="utilityCycle">2027 Admissions Prep • 33 Faculties</div>
+      <div class="utility-actions">
+        <div class="font-scale-group" role="group" aria-label="Text Size">
+          <span style="padding: 0 6px; font-size:0.72rem; color:var(--ink-muted);" data-i18n="fontSizeLabel">Text:</span>
+          <button type="button" class="font-scale-btn" data-scale="sm" aria-label="Small text">A-</button>
+          <button type="button" class="font-scale-btn active" data-scale="md" aria-label="Default text">A</button>
+          <button type="button" class="font-scale-btn" data-scale="lg" aria-label="Large text">A+</button>
+        </div>
+        <button type="button" id="openShortlistBtn" class="shortlist-pill">
+          <span data-i18n="shortlistBtn">Shortlist</span>
+          <span id="shortlistCount" class="shortlist-count">0</span>
+        </button>
+        <button type="button" id="langToggleBtn" class="lang-toggle" aria-label="Toggle Language">
+          <span id="langPillEn" class="lang-pill-active">English</span>
+          <span>|</span>
+          <span id="langPillTa">தமிழ்</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header cosmic-navbar">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-link">
+        <svg class="brand-logo-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(56,189,248,0.28)" stroke-dasharray="4 4" />
+          <path d="M12 43c7 11 33 11 40 0" fill="none" stroke="#F59E0B" stroke-width="3.6" stroke-linecap="round" />
+          <path d="M16 37c6 8 26 8 32 0" fill="none" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round" />
+          <path d="M18 31l14-6 14 6-14 6z" fill="rgba(56,189,248,0.24)" stroke="#FDE68A" stroke-width="1.8" />
+          <circle cx="32" cy="14" r="3.4" fill="#FDE68A" />
+        </svg>
+        <div class="brand-text-wrap">
+          <div class="brand-title-row">
+            <span class="brand-title">CourseNest</span>
+            <span class="brand-ornament" data-i18n="brandTamilTag">TN Academic Atlas</span>
+          </div>
+          <span class="brand-tagline" data-i18n="brandTagline">Your Celestial Nest for Every Degree &amp; Tamil Nadu College</span>
+        </div>
+      </a>
+
+      <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Menu" aria-expanded="false">☰</button>
+
+      <nav id="mainNav" class="main-nav" aria-label="Primary Navigation">
+        <a href="index.html" class="nav-link" data-i18n="navHome">Home</a>
+        <a href="departments.html" class="nav-link" data-i18n="navDepartments">Departments</a>
+        <a href="courses.html" class="nav-link" data-i18n="navCourses">Courses</a>
+        <a href="colleges.html" class="nav-link active" data-i18n="navColleges">Colleges</a>
+        <a href="compare.html" class="nav-link" data-i18n="navCompare">Compare</a>
+        <a href="admissions.html" class="nav-link" data-i18n="navAdmissions">Admissions</a>
+        <a href="dashboard.html" class="nav-link" data-i18n="navDashboard">My Dashboard</a>
+        <a href="matcher.html" class="nav-link nav-cta" data-i18n="navMatcher">Find Future</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="mainContent">
+    <div class="container">
+      <nav class="breadcrumb-bar" aria-label="Breadcrumb">
+        <ol class="breadcrumb-list">
+          <li><a href="index.html" data-i18n="crumbHome">Home</a></li>
+          <li>›</li>
+          <li><a href="colleges.html" data-i18n="navColleges">Colleges</a></li>
+          <li>›</li>
+          <li id="collegeCrumbName">Institution</li>
+        </ol>
+      </nav>
+
+      <section class="glass-card" style="padding:26px; margin-bottom:22px;">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; align-items:center;">
+          <span id="colVerBadge" class="pill-verified">Verified</span>
+          <span id="colTypeBadge" class="pill-ug">Govt / Autonomous</span>
+        </div>
+        <h1 id="colProfileTitle" style="margin:0 0 8px; font-size:clamp(1.5rem, 2.7vw, 2.15rem); color:#FFFFFF;">Institution Profile</h1>
+        <p id="colProfileAddress" style="margin:0 0 18px; color:var(--ink-secondary);"></p>
+
+        <div class="snapshot-grid">
+          <div class="snapshot-box">
+            <small style="color:#FDE68A; font-weight:800;">NAAC / NIRF Source</small>
+            <div id="colStandVal" style="margin-top:5px; color:#FFFFFF; font-weight:700;">—</div>
+          </div>
+          <div class="snapshot-box">
+            <small style="color:#FDE68A; font-weight:800;">Affiliation Body / University</small>
+            <div id="colAffilVal" style="margin-top:5px; color:#FFFFFF; font-weight:700;">—</div>
+          </div>
+          <div class="snapshot-box">
+            <small style="color:#FDE68A; font-weight:800;">Last Checked</small>
+            <div id="colLastVerifiedVal" style="margin-top:5px; color:#34D399; font-weight:700;">December 2026</div>
+          </div>
+          <div class="snapshot-box">
+            <small style="color:#FDE68A; font-weight:800;">Estimated Annual Fee</small>
+            <div id="colFeeVal" style="margin-top:5px; color:#38BDF8; font-weight:700;">—</div>
+          </div>
+          <div class="snapshot-box">
+            <small style="color:#FDE68A; font-weight:800;">Admission Basis</small>
+            <div id="colAdmVal" style="margin-top:5px; color:#FFFFFF; font-weight:700;">—</div>
+          </div>
+          <div class="snapshot-box">
+            <small style="color:#FDE68A; font-weight:800;">Hostel &amp; Campus Facilities</small>
+            <div id="colHostelVal" style="margin-top:5px; color:#FFFFFF; font-weight:700;">—</div>
+            <div id="colFacilitiesVal" style="margin-top:4px; color:var(--ink-secondary); font-size:0.84rem;">—</div>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:20px;">
+          <a id="colOfficialWebsiteBtn" href="https://www.tn.gov.in" target="_blank" rel="noopener noreferrer" class="btn-primary" data-i18n="websiteBtn">Verify on Official Website ↗</a>
+          <a id="colMapsBtn" href="https://maps.google.com/?q=Tamil+Nadu" target="_blank" rel="noopener noreferrer" class="btn-secondary" data-i18n="mapsBtn">Google Maps ↗</a>
+          <button type="button" id="colSaveBtn" class="btn-secondary" data-i18n="saveCollegeBtn">Save College</button>
+          <button type="button" id="colCompareBtn" class="btn-secondary" data-i18n="addCompareBtn">Add to Compare Hub</button>
+          <button type="button" id="openReportModalBtn" class="btn-gold" data-i18n="reportIssueBtn">Report Data Discrepancy</button>
+        </div>
+      </section>
+
+      <section class="section-block" style="padding-top:6px;">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">📚 Programs Offered Here</span>
+            <h2 class="section-title">Degrees Mapped to This Institution</h2>
+          </div>
+        </div>
+        <div id="colCoursesOfferedGrid" class="cards-grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="reportModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Report College Information Update">
+    <div class="modal-dialog">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="margin:0; color:#FFFFFF;" data-i18n="reportModalTitle">Report College Information Update</h3>
+        <button type="button" id="closeReportModalBtn" class="btn-secondary" style="padding:4px 10px;" aria-label="Close">✕</button>
+      </div>
+      <form id="reportForm" style="display:grid; gap:12px;">
+        <div class="form-field">
+          <label for="reportFieldSelect">Field to Update</label>
+          <select id="reportFieldSelect" class="form-select">
+            <option value="Website URL">Official Website URL</option>
+            <option value="Fee Estimate">Annual Fee Structure</option>
+            <option value="Course List">UG / PG Courses Offered</option>
+            <option value="Address / Hostel">Address or Hostel Status</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="reportDetailsInput">Verified Details / Official Source</label>
+          <textarea id="reportDetailsInput" rows="3" class="form-textarea" required placeholder="Share accurate information or official circular URL..."></textarea>
+        </div>
+        <button type="submit" class="btn-primary" data-i18n="reportSubmitBtn">Submit Verification Report</button>
+      </form>
+    </div>
+  </div>
+
+    <footer class="site-footer cosmic-footer">
+    <div class="container">
+      <div class="footer-grid-4">
+        <div>
+          <strong style="color:#FFFFFF; font-size:1.02rem;" data-i18n="footerAboutTitle">CourseNest — Tamil Nadu Celestial Higher Education Atlas</strong>
+          <p style="font-size:0.83rem; margin-top:8px;" data-i18n="footerAboutDesc">
+            Modular, accessible bilingual portal spanning all 33 Tamil Nadu academic departments, verified institutions, 2027 admission updates, scholarships, and geospatial discovery.
+          </p>
+        </div>
+        <div>
+          <strong style="color:#FDE68A; display:block; margin-bottom:10px;" data-i18n="footerExploreCol">Quick Navigation</strong>
+          <div class="footer-links-list">
+            <a href="departments.html" data-i18n="navDepartments">Departments</a>
+            <a href="courses.html" data-i18n="navCourses">Courses</a>
+            <a href="colleges.html" data-i18n="navColleges">Colleges</a>
+            <a href="compare.html" data-i18n="navCompare">Compare</a>
+            <a href="dashboard.html" data-i18n="navDashboard">My Dashboard</a>
+          </div>
+        </div>
+        <div>
+          <strong style="color:#FDE68A; display:block; margin-bottom:10px;" data-i18n="footerSourcesCol">Official Data Sources</strong>
+          <div class="footer-links-list">
+            <a href="https://www.tneaonline.org" target="_blank" rel="noopener noreferrer">TNEA (DoTE) ↗</a>
+            <a href="https://www.tngasa.in" target="_blank" rel="noopener noreferrer">TNGASA (DCE) ↗</a>
+            <a href="https://www.annauniv.edu" target="_blank" rel="noopener noreferrer">Anna University &amp; UNOM ↗</a>
+            <a href="https://www.nirfindia.org" target="_blank" rel="noopener noreferrer">NIRF &amp; NAAC ↗</a>
+            <a href="https://www.ugc.gov.in" target="_blank" rel="noopener noreferrer">AICTE, NMC &amp; UGC ↗</a>
+          </div>
+        </div>
+        <div>
+          <strong style="color:#FDE68A; display:block; margin-bottom:10px;" data-i18n="footerPolicyCol">Verification Policy &amp; Disclaimer</strong>
+          <div class="footer-links-list" style="margin-bottom:8px;">
+            <a href="admissions.html">2027 Admission Updates (Not Announced Yet)</a>
+            <a href="scholarships.html" data-i18n="navScholarships">Scholarships &amp; Budget Planner</a>
+            <a href="nearby.html" data-i18n="navNearby">38-District TN Map &amp; GPS</a>
+          </div>
+          <p style="font-size:0.76rem; color:var(--ink-muted); margin:0;">
+            Disclaimer: Salary ranges are indicative estimates (Not Guaranteed). 2027 dates show &ldquo;Not Announced Yet&rdquo; until officially published.
+          </p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span data-i18n="footerCopy">© 2026 CourseNest (கோர்ஸ்நெஸ்ட்) · Built with Pure HTML5, CSS3 &amp; Vanilla JS</span>
+        <span>38 Districts · 33 Departments · English | தமிழ்</span>
+      </div>
+    </div>
+  </footer>
+
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="shortlistDrawer" class="shortlist-drawer" role="dialog" aria-modal="true" aria-label="My CourseNest Shortlist">
+    <div class="drawer-header">
+      <strong data-i18n="shortlistDrawerTitle">My CourseNest Shortlist</strong>
+      <button type="button" id="closeShortlistBtn" class="btn-secondary" style="padding:5px 10px;" aria-label="Close">✕</button>
+    </div>
+    <div id="shortlistDrawerBody" class="drawer-body"></div>
+  </aside>
+
+  <script src="js/translations.js"></script>
+  <script src="js/data-departments.js"></script>
+  <script src="js/data-colleges.js"></script>
+  <script src="js/data-courses.js"></script>
+  <script src="js/data-extras.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
