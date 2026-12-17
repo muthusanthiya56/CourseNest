@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en" data-font-scale="md">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Find Your Future — Eligibility Matcher &amp; Career Pathfinder | CourseNest</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090D1E'/%3E%3Cpath d='M12 42c6 10 34 10 40 0' stroke='%23F59E0B' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M32 14l14 7-14 7-14-7z' fill='%2338BDF8'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cormorant+Garamond:ital,wght@0,700;1,700&family=Noto+Sans+Tamil:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/themes.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body data-page="matcher">
+  <a href="#mainContent" class="skip-link" data-i18n="skipLink">Skip to main content</a>
+
+  <div class="utility-bar">
+    <div class="container utility-inner">
+      <div class="utility-badge" data-i18n="utilityCycle">2027 Admissions Prep • 33 Faculties</div>
+      <div class="utility-actions">
+        <div class="font-scale-group" role="group" aria-label="Text Size">
+          <span style="padding: 0 6px; font-size:0.72rem; color:var(--ink-muted);" data-i18n="fontSizeLabel">Text:</span>
+          <button type="button" class="font-scale-btn" data-scale="sm" aria-label="Small text">A-</button>
+          <button type="button" class="font-scale-btn active" data-scale="md" aria-label="Default text">A</button>
+          <button type="button" class="font-scale-btn" data-scale="lg" aria-label="Large text">A+</button>
+        </div>
+        <button type="button" id="openShortlistBtn" class="shortlist-pill">
+          <span data-i18n="shortlistBtn">Shortlist</span>
+          <span id="shortlistCount" class="shortlist-count">0</span>
+        </button>
+        <button type="button" id="langToggleBtn" class="lang-toggle" aria-label="Toggle Language">
+          <span id="langPillEn" class="lang-pill-active">English</span>
+          <span>|</span>
+          <span id="langPillTa">தமிழ்</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header cosmic-navbar">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-link">
+        <svg class="brand-logo-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="nestGoldM" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#FDE68A" />
+              <stop offset="55%" stop-color="#F59E0B" />
+              <stop offset="100%" stop-color="#38BDF8" />
+            </linearGradient>
+          </defs>
+          <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(56,189,248,0.28)" stroke-dasharray="4 4" />
+          <path d="M12 43c7 11 33 11 40 0" fill="none" stroke="url(#nestGoldM)" stroke-width="3.6" stroke-linecap="round" />
+          <path d="M16 37c6 8 26 8 32 0" fill="none" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round" />
+          <path d="M18 31l14-6 14 6-14 6z" fill="rgba(56,189,248,0.24)" stroke="#FDE68A" stroke-width="1.8" />
+          <circle cx="32" cy="14" r="3.4" fill="#FDE68A" />
+        </svg>
+        <div class="brand-text-wrap">
+          <div class="brand-title-row">
+            <span class="brand-title">CourseNest</span>
+            <span class="brand-ornament" data-i18n="brandTamilTag">TN Academic Atlas</span>
+          </div>
+          <span class="brand-tagline" data-i18n="brandTagline">Your Celestial Nest for Every Degree &amp; Tamil Nadu College</span>
+        </div>
+      </a>
+
+      <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Menu" aria-expanded="false">☰</button>
+
+      <nav id="mainNav" class="main-nav" aria-label="Primary Navigation">
+        <a href="index.html" class="nav-link" data-i18n="navHome">Home</a>
+        <a href="departments.html" class="nav-link" data-i18n="navDepartments">Departments</a>
+        <a href="courses.html" class="nav-link" data-i18n="navCourses">Courses</a>
+        <a href="colleges.html" class="nav-link" data-i18n="navColleges">Colleges</a>
+        <a href="compare.html" class="nav-link" data-i18n="navCompare">Compare</a>
+        <a href="admissions.html" class="nav-link" data-i18n="navAdmissions">Admissions</a>
+        <a href="dashboard.html" class="nav-link" data-i18n="navDashboard">My Dashboard</a>
+        <a href="matcher.html" class="nav-link nav-cta active" data-i18n="navMatcher">Find Future</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="mainContent">
+    <div class="container">
+      <nav class="breadcrumb-bar" aria-label="Breadcrumb">
+        <ol class="breadcrumb-list">
+          <li><a href="index.html" data-i18n="crumbHome">Home</a></li>
+          <li>›</li>
+          <li data-i18n="navMatcher">Find Future</li>
+        </ol>
+      </nav>
+
+      <section class="section-block" style="padding-top:10px;">
+        <div class="glass-card" style="padding:26px; margin-bottom:24px;">
+          <span class="section-kicker">🎯 Tamil Nadu 2027 Eligibility Engine</span>
+          <h1 class="section-title" data-i18n="matcherTitle">10th / 12th Eligibility Checker</h1>
+          <p class="section-subtitle" data-i18n="matcherSub">
+            Enter your 12th school group, approximate marks %, interest field, and optional district to see every eligible UG or PG degree.
+          </p>
+          <div class="snapshot-box" style="margin-top:12px; border-left:4px solid #38BDF8; background:rgba(56,189,248,0.10);">
+            <strong style="color:#BAE6FD; font-size:0.84rem;">📜 2027 Statutory Rule Notice:</strong>
+            <span style="font-size:0.84rem; color:#F8FAFC;" data-i18n="ruleRevisionBanner2027">
+              Evaluated using current statutory norms; this checker will be updated immediately upon release of official 2027 admission guidelines and G.O.s.
+            </span>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-top:20px;">
+            <div class="form-field">
+              <label for="matcherQual" data-i18n="matcherQualLabel">1. Class 12 Group / Qualification</label>
+              <select id="matcherQual" class="form-select">
+                <option value="12th-sci-maths" data-i18n="qualSciMaths">12th Science — Maths (PCM / Comp-Maths)</option>
+                <option value="12th-sci-bio" data-i18n="qualSciBio">12th Science — Biology (PCB / Pure Science)</option>
+                <option value="12th-sci-both" data-i18n="qualSciBoth">12th Science — Bio-Maths (PCMB)</option>
+                <option value="12th-comm-arts" data-i18n="qualCommArts">12th Commerce / Accountancy / Arts</option>
+                <option value="12th-arts" data-i18n="qualArtsHumanities">12th Arts / Humanities / History / Languages</option>
+                <option value="12th-any" data-i18n="qualAny12">Any 12th Group / Vocational</option>
+                <option value="ug-done" data-i18n="qualUgDone">Completed UG Degree (Looking for PG)</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="matcherMarks" data-i18n="matcherMarksLabel">2. Board / UG Marks (%)</label>
+              <input id="matcherMarks" type="number" min="35" max="100" value="75" class="form-input" />
+            </div>
+
+            <div class="form-field">
+              <label for="matcherCategory">TN Community / Category (Regulatory Cutoff)</label>
+              <select id="matcherCategory" class="form-select">
+                <option value="OC">General / OC</option>
+                <option value="BC">BC / BCM</option>
+                <option value="MBC">MBC / DNC</option>
+                <option value="SCST">SC / SCA / ST</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="matcherInterest" data-i18n="matcherIntLabel">3. Career Interest Domain</label>
+              <select id="matcherInterest" class="form-select">
+                <option value="all" data-i18n="intAll">All Domains</option>
+                <option value="tech" data-i18n="intTech">Engineering, AI, Data &amp; Actuarial</option>
+                <option value="health" data-i18n="intHealth">Medical, Pharmacy, Nursing, Optometry &amp; Rehab</option>
+                <option value="agri" data-i18n="intAgri">Agriculture, Vet, Fisheries, Env &amp; Geology</option>
+                <option value="biz" data-i18n="intBiz">Commerce, Economics, Law, Public Admin &amp; Politics</option>
+                <option value="creative" data-i18n="intCreative">Fashion, Arch, Fine Arts, Media &amp; Hospitality</option>
+                <option value="human" data-i18n="intHuman">Psychology, Social Work, Education, Library &amp; Forensics</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="matcherDistrict" data-i18n="matcherDistLabel">4. Preferred District</label>
+              <select id="matcherDistrict" class="form-select">
+                <option value="all" data-i18n="distAny">Any Tamil Nadu District</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top:18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+            <button type="button" id="matcherCheckBtn" class="btn-primary" data-i18n="matcherBtn">Check Eligible Courses</button>
+            <span id="matcherCountBadge" class="pill-ug">0 Matches</span>
+          </div>
+        </div>
+
+        <div id="matcherResultsGrid" class="cards-grid" style="margin-bottom:34px;"></div>
+
+        <div class="glass-card" style="padding:26px;">
+          <span class="section-kicker">🧭 Backward Degree Mapping</span>
+          <h2 class="section-title" data-i18n="reverseTitle">What Can I Become? — Reverse Career Pathfinder</h2>
+          <p class="section-subtitle" data-i18n="reverseSub">
+            Select a dream profession to inspect the exact Tamil Nadu Class 12 group, degree, entrance exam, skills, and colleges step-by-step.
+          </p>
+
+          <div class="form-field" style="max-width:440px; margin-top:16px;">
+            <label for="reverseCareerSelect" data-i18n="reverseSelectLabel">Choose Target Career</label>
+            <select id="reverseCareerSelect" class="form-select"></select>
+          </div>
+
+          <div id="reversePathVisualizer" style="margin-top:18px;"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+    <footer class="site-footer cosmic-footer">
+    <div class="container">
+      <div class="footer-grid-4">
+        <div>
+          <strong style="color:#FFFFFF; font-size:1.02rem;" data-i18n="footerAboutTitle">CourseNest — Tamil Nadu Celestial Higher Education Atlas</strong>
+          <p style="font-size:0.83rem; margin-top:8px;" data-i18n="footerAboutDesc">
+            Modular, accessible bilingual portal spanning all 33 Tamil Nadu academic departments, verified institutions, 2027 admission updates, scholarships, and geospatial discovery.
+          </p>
+        </div>
+        <div>
+          <strong style="color:#FDE68A; display:block; margin-bottom:10px;" data-i18n="footerExploreCol">Quick Navigation</strong>
+          <div class="footer-links-list">
+            <a href="departments.html" data-i18n="navDepartments">Departments</a>
+            <a href="courses.html" data-i18n="navCourses">Courses</a>
+            <a href="colleges.html" data-i18n="navColleges">Colleges</a>
+            <a href="compare.html" data-i18n="navCompare">Compare</a>
+            <a href="dashboard.html" data-i18n="navDashboard">My Dashboard</a>
+          </div>
+        </div>
+        <div>
+          <strong style="color:#FDE68A; display:block; margin-bottom:10px;" data-i18n="footerSourcesCol">Official Data Sources</strong>
+          <div class="footer-links-list">
+            <a href="https://www.tneaonline.org" target="_blank" rel="noopener noreferrer">TNEA (DoTE) ↗</a>
+            <a href="https://www.tngasa.in" target="_blank" rel="noopener noreferrer">TNGASA (DCE) ↗</a>
+            <a href="https://www.annauniv.edu" target="_blank" rel="noopener noreferrer">Anna University &amp; UNOM ↗</a>
+            <a href="https://www.nirfindia.org" target="_blank" rel="noopener noreferrer">NIRF &amp; NAAC ↗</a>
+            <a href="https://www.ugc.gov.in" target="_blank" rel="noopener noreferrer">AICTE, NMC &amp; UGC ↗</a>
+          </div>
+        </div>
+        <div>
+          <strong style="color:#FDE68A; display:block; margin-bottom:10px;" data-i18n="footerPolicyCol">Verification Policy &amp; Disclaimer</strong>
+          <div class="footer-links-list" style="margin-bottom:8px;">
+            <a href="admissions.html">2027 Admission Updates (Not Announced Yet)</a>
+            <a href="scholarships.html" data-i18n="navScholarships">Scholarships &amp; Budget Planner</a>
+            <a href="nearby.html" data-i18n="navNearby">38-District TN Map &amp; GPS</a>
+          </div>
+          <p style="font-size:0.76rem; color:var(--ink-muted); margin:0;">
+            Disclaimer: Salary ranges are indicative estimates (Not Guaranteed). 2027 dates show &ldquo;Not Announced Yet&rdquo; until officially published.
+          </p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span data-i18n="footerCopy">© 2026 CourseNest (கோர்ஸ்நெஸ்ட்) · Built with Pure HTML5, CSS3 &amp; Vanilla JS</span>
+        <span>38 Districts · 33 Departments · English | தமிழ்</span>
+      </div>
+    </div>
+  </footer>
+
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="shortlistDrawer" class="shortlist-drawer" role="dialog" aria-modal="true" aria-label="My CourseNest Shortlist">
+    <div class="drawer-header">
+      <strong data-i18n="shortlistDrawerTitle">My CourseNest Shortlist</strong>
+      <button type="button" id="closeShortlistBtn" class="btn-secondary" style="padding:5px 10px;" aria-label="Close">✕</button>
+    </div>
+    <div id="shortlistDrawerBody" class="drawer-body"></div>
+  </aside>
+
+  <script src="js/translations.js"></script>
+  <script src="js/data-departments.js"></script>
+  <script src="js/data-colleges.js"></script>
+  <script src="js/data-courses.js"></script>
+  <script src="js/data-extras.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
