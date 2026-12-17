@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en" data-font-scale="md">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Dashboard, FAQs &amp; Verification Console | CourseNest</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090D1E'/%3E%3Cpath d='M12 42c6 10 34 10 40 0' stroke='%23F59E0B' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M32 14l14 7-14 7-14-7z' fill='%2338BDF8'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cormorant+Garamond:ital,wght@0,700;1,700&family=Noto+Sans+Tamil:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/themes.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body data-page="dashboard">
+  <a href="#mainContent" class="skip-link" data-i18n="skipLink">Skip to main content</a>
+
+  <div class="utility-bar">
+    <div class="container utility-inner">
+      <div class="utility-badge" data-i18n="utilityCycle">2027 Admissions Prep • 33 Faculties</div>
+      <div class="utility-actions">
+        <div class="font-scale-group" role="group" aria-label="Text Size">
+          <span style="padding: 0 6px; font-size:0.72rem; color:var(--ink-muted);" data-i18n="fontSizeLabel">Text:</span>
+          <button type="button" class="font-scale-btn" data-scale="sm" aria-label="Small text">A-</button>
+          <button type="button" class="font-scale-btn active" data-scale="md" aria-label="Default text">A</button>
+          <button type="button" class="font-scale-btn" data-scale="lg" aria-label="Large text">A+</button>
+        </div>
+        <button type="button" id="openShortlistBtn" class="shortlist-pill">
+          <span data-i18n="shortlistBtn">Shortlist</span>
+          <span id="shortlistCount" class="shortlist-count">0</span>
+        </button>
+        <button type="button" id="langToggleBtn" class="lang-toggle" aria-label="Toggle Language">
+          <span id="langPillEn" class="lang-pill-active">English</span>
+          <span>|</span>
+          <span id="langPillTa">தமிழ்</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header cosmic-navbar">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-link">
+        <svg class="brand-logo-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(56,189,248,0.28)" stroke-dasharray="4 4" />
+          <path d="M12 43c7 11 33 11 40 0" fill="none" stroke="#F59E0B" stroke-width="3.6" stroke-linecap="round" />
+          <path d="M16 37c6 8 26 8 32 0" fill="none" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round" />
+          <path d="M18 31l14-6 14 6-14 6z" fill="rgba(56,189,248,0.24)" stroke="#FDE68A" stroke-width="1.8" />
+          <circle cx="32" cy="14" r="3.4" fill="#FDE68A" />
+        </svg>
+        <div class="brand-text-wrap">
+          <div class="brand-title-row">
+            <span class="brand-title">CourseNest</span>
+            <span class="brand-ornament" data-i18n="brandTamilTag">TN Academic Atlas</span>
+          </div>
+          <span class="brand-tagline" data-i18n="brandTagline">Your Celestial Nest for Every Degree &amp; Tamil Nadu College</span>
+        </div>
+      </a>
+
+      <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Menu" aria-expanded="false">☰</button>
+
+      <nav id="mainNav" class="main-nav" aria-label="Primary Navigation">
+        <a href="index.html" class="nav-link" data-i18n="navHome">Home</a>
+        <a href="departments.html" class="nav-link" data-i18n="navDepartments">Departments</a>
+        <a href="courses.html" class="nav-link" data-i18n="navCourses">Courses</a>
+        <a href="colleges.html" class="nav-link" data-i18n="navColleges">Colleges</a>
+        <a href="compare.html" class="nav-link" data-i18n="navCompare">Compare</a>
+        <a href="admissions.html" class="nav-link" data-i18n="navAdmissions">Admissions</a>
+        <a href="dashboard.html" class="nav-link active" data-i18n="navDashboard">My Dashboard</a>
+        <a href="matcher.html" class="nav-link nav-cta" data-i18n="navMatcher">Find Future</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="mainContent">
+    <div class="container">
+      <nav class="breadcrumb-bar" aria-label="Breadcrumb">
+        <ol class="breadcrumb-list">
+          <li><a href="index.html" data-i18n="crumbHome">Home</a></li>
+          <li>›</li>
+          <li data-i18n="navDashboard">Dashboard</li>
+        </ol>
+      </nav>
+
+      <section class="section-block" style="padding-top:10px;">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">🛡️ Student Hub, Help &amp; Data Governance</span>
+            <h1 class="section-title" data-i18n="dashTitle">My Learning Dashboard &amp; Verification Console</h1>
+          </div>
+          <div class="view-tabs" role="tablist" aria-label="Dashboard Panels">
+            <button type="button" class="view-tab-btn dash-tab-btn active" data-tab="tabStudent" data-i18n="dashTabStudent">Student Learning Hub</button>
+            <button type="button" class="view-tab-btn dash-tab-btn" data-tab="tabFaq" data-i18n="dashTabFaq">Student &amp; Parent FAQ Centre</button>
+            <button type="button" class="view-tab-btn dash-tab-btn" data-tab="tabAdmin" data-i18n="dashTabAdmin">Admin &amp; Data Verification Console</button>
+          </div>
+        </div>
+
+        <!-- Tab 1: Student Learning Hub -->
+        <div id="tabStudent" class="dash-panel">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:18px; margin-bottom:22px;">
+            <div class="glass-card" style="padding:20px;">
+              <h2 style="margin:0 0 12px; font-size:1.12rem; color:#FDE68A;">Saved Courses Shortlist</h2>
+              <div id="dashSavedCourses" style="display:grid; gap:10px;"></div>
+            </div>
+            <div class="glass-card" style="padding:20px;">
+              <h2 style="margin:0 0 12px; font-size:1.12rem; color:#38BDF8;">Saved Tamil Nadu Colleges</h2>
+              <div id="dashSavedColleges" style="display:grid; gap:10px;"></div>
+            </div>
+          </div>
+
+          <div class="glass-card" style="padding:22px; margin-bottom:22px;">
+            <h2 style="margin:0 0 12px; font-size:1.15rem; color:#FFFFFF;">Smart Recommendations Based on Your Interest</h2>
+            <div id="dashSmartRecs" class="cards-grid"></div>
+          </div>
+
+          <div class="glass-card" style="padding:22px;">
+            <h2 style="margin:0 0 12px; font-size:1.15rem; color:#FFFFFF;">Recently Viewed Dossiers &amp; Profiles</h2>
+            <div id="dashHistory" style="display:grid; gap:8px;"></div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Student & Parent FAQ -->
+        <div id="tabFaq" class="dash-panel" style="display:none;">
+          <div class="glass-card" style="padding:22px;">
+            <div class="form-field" style="max-width:440px; margin-bottom:16px;">
+              <label for="faqSearchInput">Search Student &amp; Parent FAQs</label>
+              <input type="search" id="faqSearchInput" class="form-input" placeholder="e.g. TNEA, TNGASA, NEET, First-Gen grant, Autonomous..." />
+            </div>
+            <div id="faqAccordion" style="display:grid; gap:10px;"></div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Admin & Verification Console -->
+        <div id="tabAdmin" class="dash-panel" style="display:none;">
+          <div id="adminDemoBanner" class="glass-card" style="padding:18px 22px; margin-bottom:20px; border:1px solid rgba(251,113,133,0.45); border-left:5px solid #FB7185; background:rgba(244,63,94,0.12);">
+            <strong style="color:#FECDD3; display:block; margin-bottom:4px;">⚠️ Client-Side Demo Governance Notice</strong>
+            <p style="margin:0; font-size:0.9rem; color:#F8FAFC;" data-i18n="adminDemoNotice">
+              Demo Mode Only: This is a password-free client-side demonstration console (localStorage only) for adding/updating 2027 admission dates, fees, and college records. It is NOT a real secure production admin login.
+            </p>
+          </div>
+
+          <div class="glass-card" style="padding:22px; margin-bottom:20px;">
+            <h2 style="margin:0 0 12px; font-size:1.15rem; color:#38BDF8;">Update 2027 Admission Calendar Dates (Local Demo Console)</h2>
+            <form id="adminAdmissionForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(185px, 1fr)); gap:12px; align-items:end;">
+              <div class="form-field">
+                <label for="admExamId">2027 Exam / Counseling</label>
+                <select id="admExamId" class="form-select"></select>
+              </div>
+              <div class="form-field">
+                <label for="admAppOpen">Application Opening</label>
+                <input type="text" id="admAppOpen" class="form-input" placeholder="Not Announced or Official Date" />
+              </div>
+              <div class="form-field">
+                <label for="admLastDate">Last Date</label>
+                <input type="text" id="admLastDate" class="form-input" placeholder="Not Announced or Official Date" />
+              </div>
+              <div class="form-field">
+                <label for="admExamDate">Exam / Cutoff Mode</label>
+                <input type="text" id="admExamDate" class="form-input" placeholder="Not Announced or Official Date" />
+              </div>
+              <div class="form-field">
+                <label for="admCounseling">Counseling &amp; Allotment</label>
+                <input type="text" id="admCounseling" class="form-input" placeholder="Not Announced or Official Date" />
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="submit" class="btn-primary">Save 2027 Update</button>
+                <button type="button" id="admResetDatesBtn" class="btn-secondary">Reset All to Not Announced</button>
+              </div>
+            </form>
+          </div>
+          <div class="glass-card" style="padding:22px; margin-bottom:20px;">
+            <h2 style="margin:0 0 12px; font-size:1.15rem; color:#FDE68A;">Add Verified Tamil Nadu Institution (Local Console)</h2>
+            <form id="adminAddCollegeForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; align-items:end;">
+              <div class="form-field">
+                <label for="admColName">Institution Name</label>
+                <input type="text" id="admColName" class="form-input" required placeholder="e.g. Govt Engineering College, Salem" />
+              </div>
+              <div class="form-field">
+                <label for="admColDistrict">Tamil Nadu District</label>
+                <input type="text" id="admColDistrict" class="form-input" required placeholder="e.g. Salem" />
+              </div>
+              <div class="form-field">
+                <label for="admColType">Ownership Type</label>
+                <select id="admColType" class="form-select">
+                  <option value="Govt">Govt</option>
+                  <option value="Govt-Aided">Govt-Aided</option>
+                  <option value="Autonomous">Autonomous</option>
+                  <option value="Deemed">Deemed</option>
+                  <option value="Private">Private</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="admColWeb">Official HTTPS URL</label>
+                <input type="url" id="admColWeb" class="form-input" required placeholder="https://example.ac.in" />
+              </div>
+              <div>
+                <button type="submit" class="btn-primary">Add Institution</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="glass-card" style="padding:22px; margin-bottom:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+              <h2 style="margin:0; font-size:1.15rem; color:#FFFFFF;">Institution Verification &amp; URL Health Audit</h2>
+              <button type="button" id="runLinkCheckerBtn" class="btn-gold">Run HTTPS Link Integrity Audit</button>
+            </div>
+            <div id="linkCheckerOutput" style="margin-bottom:14px;"></div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>College</th>
+                    <th>District &amp; Type</th>
+                    <th>Website</th>
+                    <th>Status</th>
+                    <th>Toggle Verification</th>
+                  </tr>
+                </thead>
+                <tbody id="adminCollegesBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="glass-card" style="padding:22px;">
+            <h2 style="margin:0 0 12px; font-size:1.15rem; color:#FFFFFF;">Submitted Crowdsourced Update Reports</h2>
+            <div id="adminReportsList" style="display:grid; gap:10px;"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+    <footer class="site-footer cosmic-footer">
+    <div class="container">
+      <div class="footer-grid-4">
+        <div>
+          <strong style="color:#FFFFFF; font-size:1.02rem;" data-i18n="footerAboutTitle">CourseNest — Tamil Nadu Celestial Higher Education Atlas</strong>
+          <p style="font-size:0.83rem; margin-top:8px;" data-i18n="footerAboutDesc">
+            Modular, accessible bilingual portal spanning all 33 Tamil Nadu academic departments, verified institutions, 2027 admission updates, scholarships, and geospatial discovery.
+          </p>
+        </div>
+        <div>
+          <strong style="color:#FDE68A; display:block; margin-bottom:10px;" data-i18n="footerExploreCol">Quick Navigation</strong>
+          <div class="footer-links-list">
+            <a href="departments.html" data-i18n="navDepartments">Departments</a>
+            <a href="courses.html" data-i18n="navCourses">Courses</a>
+            <a href="colleges.html" data-i18n="navColleges">Colleges</a>
+            <a href="compare.html" data-i18n="navCompare">Compare</a>
+            <a href="dashboard.html" data-i18n="navDashboard">My Dashboard</a>
+          </div>
+        </div>
+        <div>
+          <strong style="color:#FDE68A; display:block; margin-bottom:10px;" data-i18n="footerSourcesCol">Official Data Sources</strong>
+          <div class="footer-links-list">
+            <a href="https://www.tneaonline.org" target="_blank" rel="noopener noreferrer">TNEA (DoTE) ↗</a>
+            <a href="https://www.tngasa.in" target="_blank" rel="noopener noreferrer">TNGASA (DCE) ↗</a>
+            <a href="https://www.annauniv.edu" target="_blank" rel="noopener noreferrer">Anna University &amp; UNOM ↗</a>
+            <a href="https://www.nirfindia.org" target="_blank" rel="noopener noreferrer">NIRF &amp; NAAC ↗</a>
+            <a href="https://www.ugc.gov.in" target="_blank" rel="noopener noreferrer">AICTE, NMC &amp; UGC ↗</a>
+          </div>
+        </div>
+        <div>
+          <strong style="color:#FDE68A; display:block; margin-bottom:10px;" data-i18n="footerPolicyCol">Verification Policy &amp; Disclaimer</strong>
+          <div class="footer-links-list" style="margin-bottom:8px;">
+            <a href="admissions.html">2027 Admission Updates (Not Announced Yet)</a>
+            <a href="scholarships.html" data-i18n="navScholarships">Scholarships &amp; Budget Planner</a>
+            <a href="nearby.html" data-i18n="navNearby">38-District TN Map &amp; GPS</a>
+          </div>
+          <p style="font-size:0.76rem; color:var(--ink-muted); margin:0;">
+            Disclaimer: Salary ranges are indicative estimates (Not Guaranteed). 2027 dates show &ldquo;Not Announced Yet&rdquo; until officially published.
+          </p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span data-i18n="footerCopy">© 2026 CourseNest (கோர்ஸ்நெஸ்ட்) · Built with Pure HTML5, CSS3 &amp; Vanilla JS</span>
+        <span>38 Districts · 33 Departments · English | தமிழ்</span>
+      </div>
+    </div>
+  </footer>
+
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="shortlistDrawer" class="shortlist-drawer" role="dialog" aria-modal="true" aria-label="My CourseNest Shortlist">
+    <div class="drawer-header">
+      <strong data-i18n="shortlistDrawerTitle">My CourseNest Shortlist</strong>
+      <button type="button" id="closeShortlistBtn" class="btn-secondary" style="padding:5px 10px;" aria-label="Close">✕</button>
+    </div>
+    <div id="shortlistDrawerBody" class="drawer-body"></div>
+  </aside>
+
+  <script src="js/translations.js"></script>
+  <script src="js/data-departments.js"></script>
+  <script src="js/data-colleges.js"></script>
+  <script src="js/data-courses.js"></script>
+  <script src="js/data-extras.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
