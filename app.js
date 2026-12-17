@@ -1,101 +1,167 @@
-/**
- * CourseNest — Master Application Controller (Pure Vanilla ES6+)
- * Powers 12 pages, Bilingual Engine, Accessibility, Compare, Budget, GPS Map & Admin Console
- */
-
 (function () {
   "use strict";
 
-  const KEYS = {
-    LANG: "coursenest_lang",
-    FONT: "coursenest_font_scale",
-    SHORTLIST: "coursenest_shortlist",
-    SAVED_COLLEGES: "coursenest_saved_colleges",
-    COMPARE_COURSES: "coursenest_compare_courses",
-    COMPARE_COLLEGES: "coursenest_compare_colleges",
-    SAVED_COMPARISONS: "coursenest_saved_comparisons",
-    HISTORY: "coursenest_history",
-    ORIGIN: "coursenest_origin",
-    ADMIN: "coursenest_admin_custom",
-    BUDGET: "coursenest_budget_pref"
-  };
+  const STORAGE_LANG = "coursenest_lang";
+  const STORAGE_SHORTLIST = "coursenest_shortlist";
+  const STORAGE_ORIGIN = "coursenest_origin";
 
   const DEFAULT_ORIGIN = {
-    lat: 13.0827, lng: 80.2707,
-    labelEn: "Chennai Central", labelTa: "சென்னை சென்ட்ரல்", isCustom: false
+    lat: 13.0827,
+    lng: 80.2707,
+    labelEn: "Chennai Central",
+    labelTa: "சென்னை சென்ட்ரல்",
+    isCustom: false
   };
 
-  function readJson(key, fallback) {
-    try {
-      const val = JSON.parse(localStorage.getItem(key) || "null");
-      return val !== null ? val : fallback;
-    } catch (_) { return fallback; }
-  }
-
-  function writeJson(key, val) {
-    localStorage.setItem(key, JSON.stringify(val));
-  }
-
-  const state = {
-    lang: localStorage.getItem(KEYS.LANG) === "ta" ? "ta" : "en",
-    fontScale: localStorage.getItem(KEYS.FONT) || "md",
-    shortlist: readJson(KEYS.SHORTLIST, []),
-    savedColleges: readJson(KEYS.SAVED_COLLEGES, []),
-    compareCourses: readJson(KEYS.COMPARE_COURSES, ["be-cse", "bca"]),
-    compareColleges: readJson(KEYS.COMPARE_COLLEGES, ["annaCeg", "loyola"]),
-    savedComparisons: readJson(KEYS.SAVED_COMPARISONS, []),
-    history: readJson(KEYS.HISTORY, []),
-    origin: readJson(KEYS.ORIGIN, { ...DEFAULT_ORIGIN }),
-    admin: readJson(KEYS.ADMIN, { addedColleges: [], verifiedOverrides: {}, admissionOverrides: {}, reports: [] }),
+  let state = {
+    lang: localStorage.getItem(STORAGE_LANG) === "ta" ? "ta" : "en",
+    shortlist: loadShortlist(),
+    origin: loadOrigin(),
     deptView: "both",
     deptDistrict: "all",
-    nearbyRadius: 150,
+    courseRadius: "all",
+    nearbyRadius: 100,
+    nearbyAllTn: false,
     nearbyLevel: "all",
-    nearbyDept: "all",
-    homeEduLevel: "12th",
-    homeDeptCat: "all",
-    homePopLevel: "UG",
-    colUrlApplied: false,
-    colCourseFilter: "all"
+    nearbyDept: "all"
   };
+
+  function loadShortlist() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_SHORTLIST) || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveShortlist() {
+    localStorage.setItem(STORAGE_SHORTLIST, JSON.stringify(state.shortlist));
+    updateShortlistUI();
+  }
+
+  function loadOrigin() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_ORIGIN) || "null");
+      if (raw && typeof raw.lat === "number" && typeof raw.lng === "number") {
+        return raw;
+      }
+    } catch (_) { /* fallback */ }
+    return { ...DEFAULT_ORIGIN };
+  }
+
+  function saveOrigin(origin) {
+    state.origin = origin;
+    localStorage.setItem(STORAGE_ORIGIN, JSON.stringify(origin));
+  }
 
   function t(key) {
     const dict = (window.PORTAL_TRANSLATIONS && window.PORTAL_TRANSLATIONS[state.lang]) || {};
-    const en = (window.PORTAL_TRANSLATIONS && window.PORTAL_TRANSLATIONS.en) || {};
-    return dict[key] !== undefined ? dict[key] : (en[key] !== undefined ? en[key] : key);
+    const fallback = (window.PORTAL_TRANSLATIONS && window.PORTAL_TRANSLATIONS.en) || {};
+    return dict[key] !== undefined ? dict[key] : (fallback[key] !== undefined ? fallback[key] : key);
   }
 
-  function esc(str) {
+  function escapeHtml(str) {
     return String(str == null ? "" : str)
-      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
-  function getDistricts() { return window.COURSENEST_DISTRICTS_38 || []; }
-  function getDepartments() { return window.COURSENEST_DEPARTMENTS || []; }
-  function getCourses() { return window.COURSENEST_COURSES || []; }
+  const DEPT_VISUALS = {
+    gear: { icon: "⚙️", color: "#38BDF8" },
+    code: { icon: "💻", color: "#34D399" },
+    chart: { icon: "📊", color: "#FBBF24" },
+    leaf: { icon: "🌿", color: "#4ADE80" },
+    paw: { icon: "🐾", color: "#2DD4BF" },
+    heart: { icon: "🩺", color: "#FB7185" },
+    scale: { icon: "⚖️", color: "#FCD34D" },
+    utensils: { icon: "🍽️", color: "#FB923C" },
+    palette: { icon: "🎨", color: "#2DD4BF" },
+    compass: { icon: "🏛️", color: "#FDBA74" },
+    book: { icon: "📚", color: "#C084FC" },
+    grad: { icon: "🎓", color: "#FCD34D" },
+    atom: { icon: "🔬", color: "#5EEAD4" },
+    film: { icon: "🎬", color: "#F472B6" },
+    anchor: { icon: "⚓", color: "#38BDF8" },
+    fashion: { icon: "👗", color: "#F472B6" },
+    dna: { icon: "🧬", color: "#34D399" },
+    flame: { icon: "🏅", color: "#FB923C" }
+  };
+
+  function getDeptVisual(d) {
+    return DEPT_VISUALS[d && d.iconKey] || { icon: "🎓", color: "#38BDF8" };
+  }
+
+  const LEARNING_STYLE_DEPTS = {
+    "build-lab": ["engineering", "cs", "science", "biotech", "agriculture"],
+    "clinic-people": ["medical", "veterinary-fisheries", "education", "sports-yoga", "agriculture"],
+    "studio-creative": ["fashion-textile", "fine-arts", "architecture", "media", "hotel-management"],
+    "analysis-policy": ["commerce", "law", "arts", "marine-aviation", "education"]
+  };
+
+  function getCourseColleges(course, lang) {
+    if (!course) return [];
+    const branch = course[lang || state.lang] || course.en || {};
+    return branch.colleges || [];
+  }
+
+  const QUAL_MATCH_MAP = {
+    "12th-sci-maths": ["12th-sci-maths", "science-maths"],
+    "12th-sci-bio": ["12th-sci-bio", "science-bio"],
+    "12th-comm-arts": ["12th-comm-arts", "commerce-arts"],
+    "12th-any": ["12th-any", "any-12th"],
+    "ug-done": ["ug-done", "ug-completed"]
+  };
+
+  const INT_MATCH_MAP = {
+    "coding": ["coding", "coding-tech"],
+    "medicine": ["medicine", "medicine-life"],
+    "business": ["business", "business-finance"],
+    "agriculture": ["agriculture", "agriculture-nature"],
+    "design": ["design", "design-arts-hospitality"],
+    "law-teaching": ["law-teaching"]
+  };
+
+  function haversineKm(lat1, lng1, lat2, lng2) {
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const R = 6371;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+      Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function getZoneInfo(km) {
+    if (km <= 25) return { cls: "dist-city", text: t("zoneCity") };
+    if (km <= 150) return { cls: "dist-nearby", text: t("zoneNearby") };
+    return { cls: "dist-state", text: t("zoneState") };
+  }
+
+  function formatMapsUrl(col) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(col.name + ", " + col.address)}`;
+  }
+
+  function getDepartments() {
+    return window.COURSENEST_DEPARTMENTS || [];
+  }
+
+  function getCourses() {
+    return window.COURSENEST_COURSES || [];
+  }
+
+  function getDistricts() {
+    return window.COURSENEST_DISTRICTS_38 || [];
+  }
 
   function getCollegesList() {
-    const base = window.COURSENEST_COLLEGES || {};
-    const merged = Object.keys(base).map((k) => ({ ...base[k] }));
-    (state.admin.addedColleges || []).forEach((c) => merged.push(c));
-    return merged.map((col) => {
-      const ov = (state.admin.verifiedOverrides || {})[col.id];
-      if (!ov) return col;
-      return {
-        ...col,
-        verifiedStatus: ov,
-        verificationStatus: ov,
-        lastChecked: ov === "Verified" ? "December 2026" : "Pending 2027 Prospectus Update",
-        lastVerifiedDate: ov === "Verified" ? "December 2026" : "Pending 2027 Prospectus Update",
-        en: { ...col.en, verifiedStatus: ov, verificationStatus: ov, lastChecked: ov === "Verified" ? "December 2026" : "Pending 2027 Prospectus Update" },
-        ta: { ...col.ta, verifiedStatus: ov, verificationStatus: ov, lastChecked: ov === "Verified" ? "December 2026" : "Pending 2027 Prospectus Update" }
-      };
-    });
-  }
-
-  function getCollegeById(id) {
-    return getCollegesList().find((c) => c.id === id) || null;
+    const map = window.COURSENEST_COLLEGES || {};
+    return Object.keys(map).map((k) => ({ id: k, ...map[k] }));
   }
 
   function getDeptById(id) {
@@ -106,861 +172,700 @@
     return getCourses().find((c) => c.id === id) || null;
   }
 
-  function haversineKm(lat1, lng1, lat2, lng2) {
-    const rad = (d) => (d * Math.PI) / 180;
-    const R = 6371;
-    const dLat = rad(lat2 - lat1), dLng = rad(lng2 - lng1);
-    const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2;
-    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  function getDeptCourseCounts(deptId) {
+    const courses = getCourses().filter((c) => c.department === deptId);
+    return {
+      ug: courses.filter((c) => c.level === "UG").length,
+      pg: courses.filter((c) => c.level === "PG").length
+    };
   }
 
-  function mapsUrl(info) {
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(info.name + ", " + (info.address || info.district))}`;
-  }
-
-  function pushHistory(type, id) {
-    const entry = { type, id, ts: Date.now() };
-    state.history = [entry, ...state.history.filter((x) => !(x.type === type && x.id === id))].slice(0, 12);
-    writeJson(KEYS.HISTORY, state.history);
-  }
-
-  function originText() {
-    return state.lang === "ta" ? (state.origin.labelTa || state.origin.labelEn) : (state.origin.labelEn || state.origin.labelTa);
-  }
-
-  function zoneBadge(km) {
-    if (km <= 25) return { cls: "dist-city", text: t("zoneCity") };
-    if (km <= 150) return { cls: "dist-nearby", text: t("zoneNearby") };
-    return { cls: "dist-state", text: t("zoneState") };
+  function originLabel() {
+    return state.lang === "ta"
+      ? (state.origin.labelTa || state.origin.labelEn)
+      : (state.origin.labelEn || state.origin.labelTa);
   }
 
   // =========================================================================
-  // Shared Accessibility, Translations, Drawer & Navigation Controls
+  // 18 Bespoke Animated Cosmic Department SVG Artworks
   // =========================================================================
-  function applyFontScale() {
-    document.documentElement.setAttribute("data-font-scale", state.fontScale);
-    document.querySelectorAll(".font-scale-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.getAttribute("data-scale") === state.fontScale);
-    });
+  function getDeptBannerArtwork(deptId) {
+    const art = {
+      "engineering": `<svg viewBox="0 0 360 220" fill="none"><rect width="360" height="220" rx="14" fill="#07122B"/><path d="M20 40H340 M20 110H340 M20 180H340 M90 20V200 M270 20V200" stroke="#38BDF8" stroke-opacity="0.12"/><g class="anim-spin"><circle cx="132" cy="112" r="52" stroke="#38BDF8" stroke-width="10" stroke-dasharray="14 10"/><circle cx="132" cy="112" r="22" fill="#0C254A" stroke="#FDE68A" stroke-width="4"/></g><g class="anim-spin-rev"><circle cx="242" cy="84" r="32" stroke="#F59E0B" stroke-width="8" stroke-dasharray="10 7"/><circle cx="242" cy="84" r="10" fill="#38BDF8"/></g><rect x="206" y="138" width="66" height="34" rx="8" fill="#0C254A" stroke="#38BDF8" stroke-width="2"/><path d="M220 155H258" stroke="#FDE68A" stroke-width="3" stroke-linecap="round" class="anim-pulse"/></svg>`,
+      "cs": `<svg viewBox="0 0 360 220" fill="none"><rect width="360" height="220" rx="14" fill="#0C0A24"/><rect x="40" y="42" width="164" height="118" rx="12" fill="#17103B" stroke="#8B5CF6" stroke-width="2"/><path d="M60 78H140 M60 98H180 M60 118H126" stroke="#34D399" stroke-width="4" stroke-linecap="round"/><circle cx="268" cy="70" r="18" fill="#8B5CF6" fill-opacity="0.28" stroke="#A78BFA" stroke-width="2.5" class="anim-pulse"/><circle cx="268" cy="148" r="18" fill="#10B981" fill-opacity="0.25" stroke="#34D399" stroke-width="2.5" class="anim-pulse"/><circle cx="314" cy="110" r="16" fill="#38BDF8" class="anim-orbit"/><path d="M204 86L250 70 M204 118L250 148 M284 78L298 98 M284 142L298 122" stroke="#34D399" stroke-width="2.5"/><rect x="78" y="172" width="90" height="8" rx="4" fill="#A78BFA"/></svg>`,
+      "commerce": `<svg viewBox="0 0 360 220" fill="none"><rect width="360" height="220" rx="14" fill="#061A1B"/><rect x="52" y="136" width="30" height="48" rx="6" fill="#10B981" fill-opacity="0.5"/><rect x="96" y="108" width="30" height="76" rx="6" fill="#10B981" fill-opacity="0.75"/><rect x="140" y="76" width="30" height="108" rx="6" fill="#34D399"/><rect x="184" y="52" width="30" height="132" rx="6" fill="#F59E0B"/><path d="M54 122L112 92L160 64L212 40" stroke="#FDE68A" stroke-width="3.5" stroke-linecap="round"/><circle cx="280" cy="112" r="46" stroke="#F59E0B" stroke-dasharray="5 5" stroke-width="2" class="anim-spin"/><circle cx="280" cy="112" r="34" fill="#08332C" stroke="#FDE68A" stroke-width="3"/><text x="268" y="125" fill="#FDE68A" font-size="34" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">₹</text></svg>`,
+      "agriculture": `<svg viewBox="0 0 360 220" fill="none"><rect width="360" height="220" rx="14" fill="#071D12"/><path d="M32 164Q180 126 328 164V194H32Z" fill="#22C55E" fill-opacity="0.22"/><g class="anim-tilt"><path d="M180 166V74" stroke="#4ADE80" stroke-width="5" stroke-linecap="round"/><path d="M180 124C144 122 126 94 146 72C168 78 178 100 180 124Z" fill="#22C55E"/><path d="M180 106C216 104 234 76 214 54C192 60 182 82 180 106Z" fill="#86EFAC"/></g><circle cx="286" cy="58" r="24" fill="#F59E0B" fill-opacity="0.3" stroke="#FDE68A" stroke-width="2.5" class="anim-orbit"/><circle cx="94" cy="76" r="6" fill="#4ADE80" class="anim-float"/><circle cx="118" cy="52" r="4" fill="#FDE68A" class="anim-float"/></svg>`,
+      "veterinary-fisheries": `<svg viewBox="0 0 360 220" fill="none"><rect width="360" height="220" rx="14" fill="#061926"/><g class="anim-wave"><path d="M36 156Q95 138 150 156T264 156T328 156" stroke="#2DD4BF" stroke-width="3.5" stroke-linecap="round"/><path d="M36 176Q95 158 150 176T264 176T328 176" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="3" stroke-linecap="round"/></g><g class="anim-float"><path d="M182 96C218 70 268 76 290 102C268 128 218 134 182 108L154 124V80L182 96Z" fill="#2DD4BF"/><circle cx="260" cy="96" r="4" fill="#061926"/></g><circle cx="96" cy="86" r="34" fill="#0B3646" stroke="#FDE68A" stroke-width="3" class="anim-pulse"/><path d="M96 70V102 M80 86H112" stroke="#FDE68A" stroke-width="5" stroke-linecap="round"/></svg>`,
+      "medical": `<svg viewBox="0 0 360 220" fill="none"><rect width="360" height="220" rx="14" fill="#19091A"/><circle cx="106" cy="110" r="50" fill="#3D0D22" stroke="#FB7185" stroke-opacity="0.65" stroke-width="3" class="anim-orbit"/><path d="M106 82V138 M78 110H134" stroke="#FB7185" stroke-width="10" stroke-linecap="round"/><path d="M168 116H204L220 72L238 156L256 92L270 116H328" stroke="#38BDF8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" class="anim-ecg"/><circle cx="246" cy="52" r="14" stroke="#FDE68A" stroke-width="2.5" stroke-dasharray="4 3" class="anim-spin"/></svg>`,
+      "law": `<svg viewBox="0 0 360 220" fill="none"><rect width="360" height="220" rx="14" fill="#1B0917"/><path d="M180 42V172 M130 172H230" stroke="#FDE68A" stroke-width="5" stroke-linecap="round"/><g class="anim-tilt"><path d="M96 72H264" stroke="#F59E0B" stroke-width="4.5" stroke-linecap="round"/><path d="M96 72L72 126H120L96 72Z" stroke="#FDE68A" stroke-width="2.5" fill="#F59E0B" fill-opacity="0.3"/><path d="M264 72L240 126H288L264 72Z" stroke="#FDE68A" stroke-width="2.5" fill="#F59E0B" fill-opacity="0.3"/></g><rect x="136" y="180" width="88" height="14" rx="4" fill="#BE123C"/></svg>`,
+      "hotel-management": `<svg viewBox="0 0 360 220" fill="none"><rect width="360" height="220" rx="14" fill="#1E0B15"/><rect x="74" y="54" width="128" height="128" rx="10" fill="#421C0D" stroke="#FB923C" stroke-width="2.5"/><path d="M98 84H118 M138 84H158 M98 110H118 M138 110H158 M98 136H118 M138 136H158" stroke="#FDE68A" stroke-width="4" stroke-linecap="round"/><rect x="122" y="152" width="32" height="30" rx="4" fill="#F59E0B"/><g class="anim-float"><path d="M234 146C234 114 300 114 300 146H234Z" fill="#FB923C"/><circle cx="267" cy="112" r="7" fill="#FDE68A"/></g><path d="M254 96Q264 82 254 70 M276 96Q286 82 276 70" stroke="#F0ABFC" stroke-width="2.5" stroke-linecap="round" class="anim-pulse"/><path d="M222 154H310" stroke="#FDE68A" stroke-width="4" stroke-linecap="round"/></svg>`,
+      "fine-arts": `<svg viewBox="0 0 360 220" fill="none"><rect width="360" height="220" rx="14" fill="#1D0B2B"/><path d="M148 54C100 54 68 88 68 124C68 156 96 176 128 176C146 176 154 162 154 150C154 136 168 134 182 138C206 144 228 124 228 100C228 72 192 54 148 54Z" fill="#2A113F" stroke="#2DD4BF" stroke-width="3" class="anim-float"/><circle cx="114" cy="94" r="10" fill="#FB7185"/><circle cx="152" cy="80" r="10" fill="#FBBF24"/><circle cx="188" cy="96" r="10" fill="#2DD4BF"/><circle cx="112" cy="134" r="10" fill="#C084FC"/><path d="M254 170L298 56" stroke="#FDE68A" stroke-width="7" stroke-linecap="round" class="anim-tilt"/><path d="M40 192Q140 174 240 192T340 192" stroke="#F472B6" stroke-width="3" class="anim-wave"/></svg>`,
+      "architecture": `<svg viewBox="0 0 360 220" fill="none"><rect width="360" height="220" rx="14" fill="#161838"/><rect x="44" y="34" width="272" height="152" rx="10" fill="#1D1F4B" stroke="#818CF8" stroke-opacity="0.45" stroke-dasharray="5 5"/><path d="M84 162V96L152 60L214 96V162H84Z" fill="#FDBA74" fill-opacity="0.16" stroke="#FDBA74" stroke-width="3"/><path d="M124 162V118H174V162" stroke="#38BDF8" stroke-width="3"/><circle cx="264" cy="108" r="34" stroke="#FDBA74" stroke-width="2" stroke-dasharray="6 4" class="anim-spin"/><polygon points="228,162 296,162 296,74" fill="#818CF8" fill-opacity="0.22" stroke="#A5B4FC" stroke-width="3"/></svg>`,
+      "arts": `<svg viewBox="0 0 360 220" fill="none"><rect width="360" height="220" rx="14" fill="#150B29"/><g class="anim-float"><path d="M72 68C110 54 150 60 180 82C210 60 250 54 288 68V162C250 148 210 154 180 174C150 154 110 148 72 162V68Z" fill="#2E1344" stroke="#C084FC" stroke-width="3"/><path d="M180 82V174" stroke="#FDE68A" stroke-width="2.5"/><path d="M98 94H154 M98 114H148 M206 94H262 M206 114H256" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/></g><circle cx="64" cy="46" r="4" fill="#FDE68A" class="anim-pulse"/><circle cx="300" cy="44" r="5" fill="#C084FC" class="anim-pulse"/></svg>`,
+      "education": `<svg viewBox="0 0 360 220" fill="none"><rect width="360" height="220" rx="14" fill="#0D1830"/><rect x="52" y="46" width="196" height="124" rx="10" fill="#172B4D" stroke="#38BDF8" stroke-width="2"/><path d="M84 94H188 M84 118H164" stroke="#F8FAFC" stroke-width="4" stroke-linecap="round"/><g class="anim-float"><polygon points="274,78 320,96 274,114 228,96" fill="#F59E0B"/><path d="M244 104V128C244 136 304 136 304 128V104" fill="#38BDF8"/></g><circle cx="274" cy="54" r="12" fill="#FDE68A" class="anim-orbit"/></svg>`,
+      "science": `<svg viewBox="0 0 360 220" fill="none"><rect width="360" height="220" rx="14" fill="#0A1130"/><g class="anim-spin"><ellipse cx="144" cy="110" rx="76" ry="30" transform="rotate(32 144 110)" stroke="#5EEAD4" stroke-width="2.5"/><ellipse cx="144" cy="110" rx="76" ry="30" transform="rotate(-32 144 110)" stroke="#818CF8" stroke-width="2.5"/></g><circle cx="144" cy="110" r="14" fill="#FDE68A" class="anim-pulse"/><path d="M262 56H294 M270 56V98L244 156C240 166 246 174 256 174H300C310 174 316 166 312 156L286 98V56" stroke="#5EEAD4" stroke-width="3" fill="#5EEAD4" fill-opacity="0.16"/></svg>`,
+      "media": `<svg viewBox="0 0 360 220" fill="none"><rect width="360" height="220" rx="14" fill="#170826"/><rect x="74" y="68" width="150" height="92" rx="12" fill="#3D0E2F" stroke="#F472B6" stroke-width="2.5"/><polygon points="224,96 278,66 278,162 224,132" fill="#F472B6"/><circle cx="118" cy="114" r="22" fill="#090D1E" stroke="#FDE68A" stroke-width="2"/><polygon points="113,104 131,114 113,124" fill="#FDE68A" class="anim-pulse"/><circle cx="118" cy="46" r="20" stroke="#FDE68A" stroke-width="4" stroke-dasharray="8 6" class="anim-spin"/><circle cx="168" cy="46" r="20" stroke="#38BDF8" stroke-width="4" stroke-dasharray="8 6" class="anim-spin-rev"/></svg>`,
+      "marine-aviation": `<svg viewBox="0 0 360 220" fill="none"><rect width="360" height="220" rx="14" fill="#06152B"/><circle cx="276" cy="70" r="34" stroke="#38BDF8" stroke-opacity="0.35" stroke-dasharray="4 4" stroke-width="2" class="anim-spin"/><path d="M56 146H256L288 122H106L56 146Z" fill="#0EA5E9"/><rect x="136" y="96" width="66" height="26" rx="4" fill="#F59E0B"/><path d="M38 166Q95 152 150 166T260 166T325 166" stroke="#38BDF8" stroke-width="3.5" stroke-linecap="round" class="anim-wave"/><path d="M180 62L264 46L220 82L236 100L204 86L180 62Z" fill="#FDE68A" class="anim-float"/></svg>`,
+      "fashion-textile": `<svg viewBox="0 0 360 220" fill="none"><rect width="360" height="220" rx="14" fill="#1F0922"/><g class="anim-wave"><path d="M24 148Q95 110 176 148T336 148" stroke="#F472B6" stroke-width="5" stroke-linecap="round"/><path d="M24 170Q95 132 176 170T336 170" stroke="#FDE68A" stroke-width="3.5" stroke-linecap="round"/></g><path d="M180 50L154 78L168 134H192L206 78L180 50Z" fill="#F472B6" fill-opacity="0.35" stroke="#F472B6" stroke-width="3" class="anim-float"/><circle cx="96" cy="72" r="22" stroke="#FDE68A" stroke-dasharray="5 4" stroke-width="2.5" class="anim-spin"/><circle cx="272" cy="76" r="18" stroke="#38BDF8" stroke-width="2.5" class="anim-pulse"/></svg>`,
+      "biotech": `<svg viewBox="0 0 360 220" fill="none"><rect width="360" height="220" rx="14" fill="#0B2229"/><g class="anim-wave"><path d="M88 46C128 84 128 136 88 174 M144 46C104 84 104 136 144 174" stroke="#34D399" stroke-width="4" stroke-linecap="round"/><path d="M98 70H134 M94 110H138 M98 150H134" stroke="#A78BFA" stroke-width="3" stroke-linecap="round"/></g><circle cx="248" cy="110" r="46" stroke="#34D399" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="6 5" class="anim-spin"/><circle cx="248" cy="110" r="24" fill="#8B5CF6" fill-opacity="0.35" stroke="#34D399" stroke-width="3" class="anim-orbit"/><circle cx="298" cy="64" r="10" fill="#34D399" class="anim-pulse"/></svg>`,
+      "sports-yoga": `<svg viewBox="0 0 360 220" fill="none"><rect width="360" height="220" rx="14" fill="#0A2528"/><circle cx="180" cy="112" r="76" stroke="#FB923C" stroke-opacity="0.38" stroke-width="2" stroke-dasharray="6 5" class="anim-spin"/><circle cx="180" cy="112" r="48" stroke="#2DD4BF" stroke-width="2.5" class="anim-orbit"/><circle cx="180" cy="68" r="14" fill="#FDE68A" class="anim-pulse"/><path d="M132 146C150 118 210 118 228 146" stroke="#FB923C" stroke-width="6" stroke-linecap="round"/><path d="M116 122L180 96L244 122" stroke="#2DD4BF" stroke-width="4.5" stroke-linecap="round"/></svg>`
+    };
+    return art[deptId] || art["engineering"];
   }
 
+  // =========================================================================
+  // Global UI: Language, Dropdown, Mobile Nav, Shortlist Drawer, Footer
+  // =========================================================================
   function applyTranslations() {
     document.documentElement.lang = state.lang === "ta" ? "ta" : "en";
     document.querySelectorAll("[data-i18n]").forEach((el) => {
-      el.textContent = t(el.getAttribute("data-i18n"));
+      const key = el.getAttribute("data-i18n");
+      el.textContent = t(key);
     });
     document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
-      el.setAttribute("placeholder", t(el.getAttribute("data-i18n-placeholder")));
+      const key = el.getAttribute("data-i18n-placeholder");
+      el.setAttribute("placeholder", t(key));
     });
-    const enPill = document.getElementById("langPillEn");
-    const taPill = document.getElementById("langPillTa");
-    if (enPill && taPill) {
-      enPill.classList.toggle("lang-pill-active", state.lang === "en");
-      taPill.classList.toggle("lang-pill-active", state.lang === "ta");
+
+    const pillEn = document.getElementById("langPillEn");
+    const pillTa = document.getElementById("langPillTa");
+    if (pillEn && pillTa) {
+      pillEn.classList.toggle("lang-pill-active", state.lang === "en");
+      pillTa.classList.toggle("lang-pill-active", state.lang === "ta");
     }
   }
 
+  function renderDeptDropdownAndFooter() {
+    const depts = getDepartments();
+    const menu = document.getElementById("deptDropdownMenu");
+    if (menu) {
+      menu.innerHTML = depts.map((d) => {
+        const meta = d[state.lang] || d.en;
+        const vis = getDeptVisual(d);
+        return `<a href="department.html?dept=${encodeURIComponent(d.id)}" class="dept-menu-item"><span>${vis.icon}</span><span>${escapeHtml(meta.name)}</span></a>`;
+      }).join("");
+    }
+    const footer = document.getElementById("footerDeptLinks");
+    if (footer) {
+      footer.innerHTML = depts.map((d) => {
+        const meta = d[state.lang] || d.en;
+        const vis = getDeptVisual(d);
+        return `<a href="department.html?dept=${encodeURIComponent(d.id)}">${vis.icon} ${escapeHtml(meta.name)}</a>`;
+      }).join("");
+    }
+  }
+
+  function populateDistrictSelect(selectEl, includePlaceholderKey) {
+    if (!selectEl) return;
+    const prev = selectEl.value;
+    const districts = getDistricts();
+    let html = "";
+    if (includePlaceholderKey) {
+      html += `<option value="">${escapeHtml(t(includePlaceholderKey))}</option>`;
+    }
+    districts.forEach((d) => {
+      const label = state.lang === "ta" ? `${d.ta} (${d.en})` : d.en;
+      html += `<option value="${escapeHtml(d.en)}">${escapeHtml(label)}</option>`;
+    });
+    selectEl.innerHTML = html;
+    if (prev && Array.from(selectEl.options).some((o) => o.value === prev)) {
+      selectEl.value = prev;
+    }
+  }
+
+  function toggleShortlist(courseId) {
+    const idx = state.shortlist.indexOf(courseId);
+    if (idx >= 0) {
+      state.shortlist.splice(idx, 1);
+    } else {
+      state.shortlist.push(courseId);
+    }
+    saveShortlist();
+    renderCurrentPage();
+  }
+
   function updateShortlistUI() {
-    const badge = document.getElementById("shortlistCount");
-    if (badge) badge.textContent = String(state.shortlist.length);
+    const countEl = document.getElementById("shortlistCount");
+    if (countEl) countEl.textContent = String(state.shortlist.length);
+
     const body = document.getElementById("shortlistDrawerBody");
     if (!body) return;
     if (state.shortlist.length === 0) {
-      body.innerHTML = `<p style="color:var(--ink-muted); font-size:0.9rem;">${esc(t("shortlistEmpty"))}</p>`;
+      body.innerHTML = `<p style="color:var(--ink-muted); font-size:0.9rem;">${escapeHtml(t("shortlistEmpty"))}</p>`;
       return;
     }
-    body.innerHTML = state.shortlist.map((id) => {
-      const c = getCourseById(id);
+
+    body.innerHTML = state.shortlist.map((cid) => {
+      const c = getCourseById(cid);
       if (!c) return "";
-      const cm = c[state.lang] || c.en;
+      const cMeta = c[state.lang] || c.en;
+      const d = getDeptById(c.department);
+      const dMeta = d ? (d[state.lang] || d.en) : { name: c.department };
       return `
         <div class="drawer-item">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span class="${c.level === "UG" ? "pill-ug" : "pill-pg"}">${c.level} • ${esc(cm.shortCode)}</span>
+          <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+            <span class="${c.level === "UG" ? "pill-ug" : "pill-pg"}">${c.level} • ${escapeHtml(cMeta.shortCode)}</span>
+            <small style="color:var(--ink-muted);">${escapeHtml(dMeta.name)}</small>
           </div>
-          <strong style="display:block; margin:6px 0; color:#FFFFFF;">${esc(cm.title)}</strong>
+          <strong style="display:block; margin:6px 0; color:#FFFFFF;">${escapeHtml(cMeta.title)}</strong>
           <div style="display:flex; gap:8px;">
-            <a href="course.html?id=${encodeURIComponent(c.id)}" class="btn-primary" style="padding:6px 12px; font-size:0.78rem; flex:1;">${esc(t("drawerOpen"))}</a>
-            <button type="button" class="btn-secondary drawer-rem-btn" data-cid="${esc(c.id)}" style="padding:6px 10px; font-size:0.78rem;">${esc(t("drawerRemove"))}</button>
+            <a href="course.html?id=${encodeURIComponent(c.id)}" class="btn-primary" style="padding:6px 12px; font-size:0.78rem; flex:1;">${escapeHtml(t("drawerOpen"))}</a>
+            <button type="button" class="btn-secondary drawer-remove-btn" data-remove-id="${escapeHtml(c.id)}" style="padding:6px 10px; font-size:0.78rem;">${escapeHtml(t("drawerRemove"))}</button>
           </div>
         </div>
       `;
     }).join("");
-    body.querySelectorAll(".drawer-rem-btn").forEach((b) => {
-      b.addEventListener("click", () => toggleShortlist(b.getAttribute("data-cid")));
+
+    body.querySelectorAll(".drawer-remove-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        toggleShortlist(btn.getAttribute("data-remove-id"));
+      });
     });
   }
 
-  function toggleShortlist(id) {
-    const idx = state.shortlist.indexOf(id);
-    if (idx >= 0) state.shortlist.splice(idx, 1);
-    else state.shortlist.push(id);
-    writeJson(KEYS.SHORTLIST, state.shortlist);
-    updateShortlistUI();
-    renderCurrentPage();
-  }
-
-  function toggleSavedCollege(id) {
-    const idx = state.savedColleges.indexOf(id);
-    if (idx >= 0) state.savedColleges.splice(idx, 1);
-    else state.savedColleges.push(id);
-    writeJson(KEYS.SAVED_COLLEGES, state.savedColleges);
-    renderCurrentPage();
-  }
-
-  function addToCompareCourse(id) {
-    if (!state.compareCourses.includes(id)) {
-      state.compareCourses = [...state.compareCourses, id].slice(-4);
-      writeJson(KEYS.COMPARE_COURSES, state.compareCourses);
+  function wireGlobalControls() {
+    const langBtn = document.getElementById("langToggleBtn");
+    if (langBtn) {
+      langBtn.addEventListener("click", () => {
+        state.lang = state.lang === "en" ? "ta" : "en";
+        localStorage.setItem(STORAGE_LANG, state.lang);
+        applyTranslations();
+        renderDeptDropdownAndFooter();
+        renderCurrentPage();
+        updateShortlistUI();
+      });
     }
-    window.location.href = "compare.html#compareCoursesSec";
-  }
 
-  function addToCompareCollege(id) {
-    if (!state.compareColleges.includes(id)) {
-      state.compareColleges = [...state.compareColleges, id].slice(-4);
-      writeJson(KEYS.COMPARE_COLLEGES, state.compareColleges);
+    const dropWrap = document.getElementById("deptDropdownWrap");
+    const dropBtn = document.getElementById("deptDropdownBtn");
+    if (dropWrap && dropBtn) {
+      dropBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        dropWrap.classList.toggle("open");
+      });
+      document.addEventListener("click", () => dropWrap.classList.remove("open"));
     }
-    window.location.href = "compare.html#compareCollegesSec";
-  }
 
-  function populateDistrictOptions(selectEl, firstLabelKey) {
-    if (!selectEl) return;
-    const prev = selectEl.value;
-    let html = firstLabelKey ? `<option value="all">${esc(t(firstLabelKey))}</option>` : "";
-    getDistricts().forEach((d) => {
-      const label = state.lang === "ta" ? `${d.ta} (${d.en})` : d.en;
-      html += `<option value="${esc(d.en)}">${esc(label)}</option>`;
-    });
-    selectEl.innerHTML = html;
-    if (prev && Array.from(selectEl.options).some((o) => o.value === prev)) selectEl.value = prev;
+    const mobileBtn = document.getElementById("mobileMenuBtn");
+    const mainNav = document.getElementById("mainNav");
+    if (mobileBtn && mainNav) {
+      mobileBtn.addEventListener("click", () => {
+        const isOpen = mainNav.classList.toggle("mobile-open");
+        mobileBtn.setAttribute("aria-expanded", String(isOpen));
+      });
+    }
+
+    const drawer = document.getElementById("shortlistDrawer");
+    const backdrop = document.getElementById("drawerBackdrop");
+    const openBtn = document.getElementById("openShortlistBtn");
+    const closeBtn = document.getElementById("closeShortlistBtn");
+    const setDrawer = (open) => {
+      if (drawer) drawer.classList.toggle("open", open);
+      if (backdrop) backdrop.classList.toggle("open", open);
+    };
+    if (openBtn) openBtn.addEventListener("click", () => setDrawer(true));
+    if (closeBtn) closeBtn.addEventListener("click", () => setDrawer(false));
+    if (backdrop) backdrop.addEventListener("click", () => setDrawer(false));
   }
 
   function renderCourseMiniCard(c) {
-    const m = c[state.lang] || c.en;
+    const meta = c[state.lang] || c.en;
     const d = getDeptById(c.department);
-    const dm = d ? (d[state.lang] || d.en) : { name: c.department };
+    const dMeta = d ? (d[state.lang] || d.en) : { name: c.department };
     const saved = state.shortlist.includes(c.id);
     return `
       <article class="glass-card course-card">
         <div>
-          <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-            <span class="${c.level === "UG" ? "pill-ug" : "pill-pg"}">${c.level} • ${esc(m.duration)}</span>
-            <div style="display:flex; gap:6px; align-items:center;">
-              ${c.hiddenCourse ? `<span class="pill-hidden">✨ Gem</span>` : ""}
-              <span class="pill-tag">${esc(m.shortCode)}</span>
-            </div>
+          <div class="course-card-badges">
+            <span class="${c.level === "UG" ? "pill-ug" : "pill-pg"}">${c.level} • ${escapeHtml(meta.duration)}</span>
+            <span class="course-code-badge">${escapeHtml(meta.shortCode)}</span>
           </div>
-          <h3 style="margin:0 0 6px; font-size:1.06rem; color:#FFFFFF;">${esc(m.title)}</h3>
-          <p style="margin:0 0 10px; font-size:0.85rem; color:var(--ink-secondary);">${esc(m.overview)}</p>
-          <div class="card-meta-box">
-            <div><strong style="color:var(--accent-primary);">${esc(dm.name)}</strong></div>
-            <div><strong>${esc(t("cardEligLabel"))}</strong> ${esc(m.eligibility)}</div>
-            <div><strong>${esc(t("cardFeeLabel"))}</strong> ${esc(m.feeEstimate)}</div>
+          <h3 class="course-card-title">${escapeHtml(meta.title)}</h3>
+          <p class="course-card-desc">${escapeHtml(meta.overview)}</p>
+          <div class="course-card-meta">
+            <div><strong>${escapeHtml(dMeta.name)}</strong></div>
+            <div><strong>${escapeHtml(t("cardEligLabel"))}</strong> ${escapeHtml(meta.eligibility)}</div>
+            <div><strong>${escapeHtml(t("cardModeLabel"))}</strong> ${escapeHtml(meta.admissionProcess)}</div>
           </div>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <a href="course.html?id=${encodeURIComponent(c.id)}" class="btn-primary" style="flex:1; padding:9px 12px; font-size:0.82rem;">${esc(t("cardViewCourseBtn"))}</a>
-          <button type="button" class="btn-secondary cmp-course-btn" data-cid="${esc(c.id)}" style="padding:9px 10px; font-size:0.78rem;">${esc(t("cardCompareBtn"))}</button>
-          <button type="button" class="btn-secondary save-course-btn" data-cid="${esc(c.id)}" style="padding:9px 10px; font-size:0.78rem;">${esc(saved ? t("cardSavedBtn") : t("cardSaveBtn"))}</button>
+        <div class="course-card-actions">
+          <a href="course.html?id=${encodeURIComponent(c.id)}" class="btn-primary">${escapeHtml(t("cardViewCourseBtn"))}</a>
+          <button type="button" class="btn-secondary save-btn-icon ${saved ? "saved" : ""}" data-save-course="${escapeHtml(c.id)}">
+            ${escapeHtml(saved ? t("cardSavedBtn") : t("cardSaveBtn"))}
+          </button>
         </div>
       </article>
     `;
   }
 
-  function bindCourseCardButtons(root) {
+  function bindSaveButtons(root) {
     if (!root) return;
-    root.querySelectorAll(".save-course-btn").forEach((b) => {
-      b.addEventListener("click", () => toggleShortlist(b.getAttribute("data-cid")));
-    });
-    root.querySelectorAll(".cmp-course-btn").forEach((b) => {
-      b.addEventListener("click", () => addToCompareCourse(b.getAttribute("data-cid")));
-    });
-  }
-
-  function renderDeptCard(d) {
-    const m = d[state.lang] || d.en;
-    const list = getCourses().filter((c) => c.department === d.id);
-    const ug = list.filter((c) => c.level === "UG").length;
-    const pg = list.filter((c) => c.level === "PG").length;
-    return `
-      <a href="department.html?dept=${encodeURIComponent(d.id)}" class="glass-card dept-card" style="--dept-accent:${d.color};">
-        <div>
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <span style="font-size:1.55rem; width:44px; height:44px; border-radius:12px; background:rgba(255,255,255,0.08); display:inline-flex; align-items:center; justify-content:center;">${d.icon}</span>
-            <div style="display:flex; gap:6px;">
-              <span class="pill-ug">${ug} ${esc(t("deptUgLabel"))}</span>
-              <span class="pill-pg">${pg} ${esc(t("deptPgLabel"))}</span>
-            </div>
-          </div>
-          <h3 style="margin:0 0 5px; font-size:1.08rem; color:#FFFFFF;">${esc(m.name)}</h3>
-          <p style="margin:0 0 10px; font-size:0.84rem; color:var(--ink-secondary);">${esc(m.tagline)}</p>
-          <div style="display:flex; flex-wrap:wrap; gap:5px;">
-            ${(m.careerTags || []).slice(0, 3).map((tag) => `<span class="pill-tag">${esc(tag)}</span>`).join("")}
-          </div>
-        </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid rgba(255,255,255,0.09); font-size:0.8rem; font-weight:700; color:${d.color};">
-          <span>${esc(m.admissionBody)}</span>
-          <span>${esc(t("deptExploreBtn"))}</span>
-        </div>
-      </a>
-    `;
-  }
-
-  // =========================================================================
-  // Page 1: 10-SECTION HOME (index.html)
-  // =========================================================================
-  function renderHome() {
-    // Section 3: Exact Dynamic Database Counts (zero fake counters)
-    const sDept = document.getElementById("statDeptsVal");
-    const sCourses = document.getElementById("statCoursesVal");
-    const sCols = document.getElementById("statCollegesVal");
-    const sDists = document.getElementById("statDistrictsVal");
-    if (sDept) sDept.textContent = String(getDepartments().length);
-    if (sCourses) sCourses.textContent = String(getCourses().length);
-    if (sCols) sCols.textContent = String(getCollegesList().length);
-    if (sDists) sDists.textContent = String(getDistricts().length);
-
-    // Section 4: Path Finder
-    renderHomePathFinder();
-
-    // Section 5: Explore All 33 Departments
-    renderHomeDeptsGrid();
-
-    // Section 6: Popular Courses Spotlight (UG / PG)
-    renderHomePopularCourses();
-
-    // Section 7: College Finder Dropdowns
-    populateDistrictOptions(document.getElementById("homeFinderDistrict"), "districtAll");
-    const fcSel = document.getElementById("homeFinderCourse");
-    if (fcSel && fcSel.options.length <= 1) {
-      let html = `<option value="all">${state.lang === "ta" ? "அனைத்துப் படிப்புகளும்" : "All UG & PG Courses"}</option>`;
-      getCourses().forEach((c) => {
-        const cm = c[state.lang] || c.en;
-        html += `<option value="${esc(c.id)}">[${c.level}] ${esc(cm.title)}</option>`;
+    root.querySelectorAll("[data-save-course]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        toggleShortlist(btn.getAttribute("data-save-course"));
       });
-      fcSel.innerHTML = html;
-    }
+    });
+  }
 
-    // Section 8: 2027 Admission Updates Snapshot
-    const hAdmBody = document.getElementById("homeAdmissionsBody");
-    if (hAdmBody) {
-      const picks = ["tnea-2027", "tngasa-2027", "neet-2027", "tancet-2027", "tnau-2027", "tndalu-2027"];
-      const list = picks.map((id) => getAdmissionsList().find((a) => a.id === id)).filter(Boolean);
-      hAdmBody.innerHTML = list.map((a) => {
-        const m = a[state.lang] || a.en;
-        const isUn = String(m.scheduleBadge).includes("Not Announced") || String(m.scheduleBadge).includes("அறிவிக்கப்படவில்லை");
+  // =========================================================================
+  // Home Page Renderer
+  // =========================================================================
+  function renderHomePage() {
+    const depts = getDepartments();
+    const bento = document.getElementById("deptBentoGrid");
+    const featuredIdx = new Set([0, 1, 5, 6, 10, 11]); // 2-3-2-3-2-3 on 6-col grid
+
+    if (bento) {
+      bento.innerHTML = depts.map((d, idx) => {
+        const meta = d[state.lang] || d.en;
+        const vis = getDeptVisual(d);
+        const counts = getDeptCourseCounts(d.id);
+        const cls = featuredIdx.has(idx) ? "glass-card dept-card bento-featured" : "glass-card dept-card";
         return `
-          <tr>
-            <td><strong style="color:#FFFFFF;">${esc(m.exam)}</strong><br/><small style="color:var(--ink-muted);">${esc(m.level)}</small></td>
-            <td><span class="${isUn ? "pill-warn" : "pill-verified"}">${esc(m.scheduleBadge)}</span></td>
-            <td>${esc(m.appOpen)}</td>
-            <td>${esc(m.counseling)}</td>
-            <td><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer" class="col-link-pill">${esc(t("websiteBtn"))}</a></td>
-          </tr>
+          <a href="department.html?dept=${encodeURIComponent(d.id)}" class="${cls}" style="--dept-accent:${vis.color};">
+            <div>
+              <div class="dept-card-top">
+                <span class="dept-icon-badge" style="font-size:1.5rem;">${vis.icon}</span>
+                <div class="dept-counts">
+                  <span class="pill-ug">${counts.ug} ${escapeHtml(t("deptUgLabel"))}</span>
+                  <span class="pill-pg">${counts.pg} ${escapeHtml(t("deptPgLabel"))}</span>
+                </div>
+              </div>
+              <h3 class="dept-card-title">${escapeHtml(meta.name)}</h3>
+              <p class="dept-card-tagline">${escapeHtml(meta.tagline)}</p>
+              <div class="dept-tags-row">
+                ${(meta.careerTags || []).slice(0, 3).map((tag) => `<span class="pill-tag">${escapeHtml(tag)}</span>`).join("")}
+              </div>
+            </div>
+            <div class="dept-card-footer">
+              <span>${escapeHtml(meta.admissionBody)}</span>
+              <span>${escapeHtml(t("deptExploreBtn"))}</span>
+            </div>
+          </a>
         `;
       }).join("");
     }
+
+    // Populate matcher district & home quick city select
+    const mDist = document.getElementById("matcherDistrict");
+    if (mDist) {
+      const prev = mDist.value || "all";
+      let html = `<option value="all">${escapeHtml(t("distAny"))}</option>`;
+      getDistricts().forEach((d) => {
+        const label = state.lang === "ta" ? `${d.ta} (${d.en})` : d.en;
+        html += `<option value="${escapeHtml(d.en)}">${escapeHtml(label)}</option>`;
+      });
+      mDist.innerHTML = html;
+      mDist.value = prev;
+    }
+    populateDistrictSelect(document.getElementById("homeQuickCitySelect"), "selectCityPlaceholder");
+    runSearch();
   }
 
-  function renderHomePathFinder() {
-    const out = document.getElementById("pathFinderOutput");
-    if (!out) return;
-    const lvl = state.homeEduLevel;
-    const stream = (document.getElementById("pathStreamSelect") || {}).value || "tech";
-    if (lvl === "10th") {
-      const guides = {
-        tech: { group: "Class 11–12 PCM (Maths, Physics, Chemistry + CS)", depts: ["engineering", "cs", "architecture", "marine-aviation"], noteEn: "Builds eligibility for TNEA Engineering, B.Arch (NATA), NIT/IIT, and CS/AI.", noteTa: "TNEA பொறியியல், B.Arch மற்றும் CS/AI படிப்புகளுக்கான அடித்தளம்." },
-        health: { group: "Class 11–12 PCB / PCMB (Biology, Physics, Chemistry)", depts: ["medical", "pharmacy", "nursing", "optometry", "rehabilitation", "dental-technology"], noteEn: "Unlocks NEET MBBS/BDS/AYUSH plus non-NEET BPT, B.Optom, Pharmacy, Nursing, and BASLP.", noteTa: "MBBS, BPT, கண் அளவியல் (B.Optom), பார்மசி & நர்சிங் வாய்ப்புகள்." },
-        agri: { group: "Class 11–12 PCB / PCMB / Agriculture", depts: ["agriculture", "veterinary-fisheries", "environmental-science", "geology"], noteEn: "Required for TNAU B.Sc. Agri, TANUVAS B.V.Sc., and TNJFU Fisheries.", noteTa: "TNAU வேளாண்மை, TANUVAS கால்நடை & TNJFU மீன்வளம்." },
-        biz: { group: "Class 11–12 Commerce, Accountancy, Business Maths / Economics", depts: ["commerce", "economics", "law", "public-administration"], noteEn: "Ideal gateway to B.Com (CA), BBA, Chartered Accountancy, Economics, and Law.", noteTa: "B.Com (CA), BBA, CA, பொருளாதாரம் & சட்டம்." },
-        creative: { group: "Any 12th Group + Portfolio / NATA (Maths for B.Arch)", depts: ["fashion-textile", "fine-arts", "media", "hotel-management"], noteEn: "Opens NIFT Chennai, Govt Fine Arts, VisCom Media, and IHM Hospitality.", noteTa: "NIFT பேஷன், நுண்கலை, VisCom & ஹோட்டல் மேலாண்மை." },
-        human: { group: "Class 11–12 Arts / Humanities / Science (All Streams Open)", depts: ["psychology", "social-work", "forensic-science", "library-science", "education"], noteEn: "Pathway to Psychology, Forensic Science, Social Work, and TNPSC Civil Services.", noteTa: "உளவியல், தடய அறிவியல், சமூகப்பணி & TNPSC." }
-      }[stream];
-      const dLinks = guides.depts.map(getDeptById).filter(Boolean);
-      out.innerHTML = dLinks.map(renderDeptCard).join("") +
-        `<div class="glass-card" style="padding:18px; grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-          <div><span class="pill-ug">Class 10 -> 11 Subject Roadmap</span><strong style="display:block; margin-top:6px; color:#FFFFFF;">${esc(guides.group)}</strong><span style="font-size:0.85rem; color:var(--ink-secondary);">${esc(state.lang === "ta" ? guides.noteTa : guides.noteEn)}</span></div>
-          <a href="matcher.html" class="btn-primary">Launch Full Matcher →</a>
-        </div>`;
+  function runSearch() {
+    const input = document.getElementById("globalSearchInput");
+    const panel = document.getElementById("searchResultsPanel");
+    const grid = document.getElementById("searchResultsGrid");
+    const countBadge = document.getElementById("searchCountBadge");
+    const clearBtn = document.getElementById("searchClearBtn");
+    if (!input || !panel || !grid) return;
+
+    const q = input.value.trim().toLowerCase();
+    if (clearBtn) clearBtn.classList.toggle("visible", q.length > 0);
+    if (q.length < 2) {
+      panel.classList.remove("active");
+      grid.innerHTML = "";
       return;
     }
 
-    const courses = getCourses().filter((c) => {
-      if (lvl === "ug") return c.level === "PG" && c.interestTags.includes(stream);
-      return c.level === "UG" && c.interestTags.includes(stream);
-    }).slice(0, 3);
-    out.innerHTML = courses.map(renderCourseMiniCard).join("");
-    bindCourseCardButtons(out);
-  }
-
-  function renderHomeDeptsGrid() {
-    const grid = document.getElementById("homeDeptsGrid");
-    if (!grid) return;
-    const q = ((document.getElementById("homeDeptSearch") || {}).value || "").trim().toLowerCase();
-    const cat = state.homeDeptCat || "all";
-    const list = getDepartments().filter((d) => {
-      if (cat === "tech" && d.category !== "tech") return false;
-      if (cat === "biz-law" && !["business", "humanities"].includes(d.category)) return false;
-      if (cat === "health" && d.category !== "health") return false;
-      if (cat === "science" && d.category !== "science") return false;
-      if (cat === "creative" && d.category !== "creative") return false;
-      if (q && !(d.en.name + " " + d.ta.name + " " + d.en.tagline).toLowerCase().includes(q)) return false;
-      return true;
+    const matches = getCourses().filter((c) => {
+      const dept = getDeptById(c.department);
+      const enCols = getCourseColleges(c, "en");
+      const taCols = getCourseColleges(c, "ta");
+      const hay = [
+        c.en.title, c.en.shortCode, c.en.overview, c.en.admissionProcess,
+        c.ta.title, c.ta.shortCode, c.ta.overview,
+        dept ? dept.en.name + " " + dept.ta.name : "",
+        enCols.map((col) => `${col.name} ${col.district} ${col.city}`).join(" "),
+        taCols.map((col) => `${col.name} ${col.district} ${col.city}`).join(" ")
+      ].join(" ").toLowerCase();
+      return hay.includes(q);
     });
-    grid.innerHTML = list.map(renderDeptCard).join("");
+
+    panel.classList.add("active");
+    if (countBadge) countBadge.textContent = String(matches.length);
+    if (matches.length === 0) {
+      grid.innerHTML = `<p style="grid-column:1/-1; color:var(--ink-muted);">${escapeHtml(t("searchEmpty"))}</p>`;
+    } else {
+      grid.innerHTML = matches.slice(0, 12).map(renderCourseMiniCard).join("");
+      bindSaveButtons(grid);
+    }
   }
 
-  function renderHomePopularCourses() {
-    const grid = document.getElementById("popularCoursesGrid");
-    if (!grid) return;
-    const ugIds = ["bcom-ca", "bca", "bsc-cs", "ba-english", "be-cse", "bsc-agri", "bsc-nursing", "ba-llb-hons"];
-    const pgIds = ["mba", "mca", "me-cse-vlsi", "msc-science", "llm", "moptom", "msc-nursing", "msw"];
-    const picks = (state.homePopLevel === "PG" ? pgIds : ugIds).map(getCourseById).filter(Boolean);
-    grid.innerHTML = picks.map(renderCourseMiniCard).join("");
-    bindCourseCardButtons(grid);
+  function runMatcher() {
+    const qual = document.getElementById("matcherQual").value;
+    const interest = document.getElementById("matcherInterest").value;
+    const styleEl = document.getElementById("matcherLearningStyle");
+    const learnStyle = styleEl ? styleEl.value : "all";
+    const district = document.getElementById("matcherDistrict").value;
+    const wrap = document.getElementById("matcherResultsWrap");
+    const grid = document.getElementById("matcherResultsGrid");
+    const badge = document.getElementById("matcherCountBadge");
+
+    const allowedQuals = QUAL_MATCH_MAP[qual] || [qual];
+    let filtered = getCourses().filter((c) =>
+      c.qualificationTags.some((qt) => allowedQuals.includes(qt))
+    );
+    if (interest !== "all") {
+      const allowedInts = INT_MATCH_MAP[interest] || [interest];
+      filtered = filtered.filter((c) =>
+        c.interestTags.some((it) => allowedInts.includes(it))
+      );
+    }
+    if (learnStyle !== "all" && LEARNING_STYLE_DEPTS[learnStyle]) {
+      const targetDepts = LEARNING_STYLE_DEPTS[learnStyle];
+      const styled = filtered.filter((c) => targetDepts.includes(c.department));
+      if (styled.length > 0) filtered = styled;
+    }
+
+    let note = "";
+    if (district !== "all") {
+      const inDist = filtered.filter((c) =>
+        getCourseColleges(c, "en").some((col) => col.district === district)
+      );
+      if (inDist.length > 0) {
+        filtered = inDist;
+      } else {
+        note = `<p style="grid-column:1/-1; color:#FDE68A; font-size:0.86rem; margin:0 0 6px;">${escapeHtml(t("matcherNearbyHint"))} ${escapeHtml(district)}</p>`;
+      }
+    }
+
+    wrap.classList.add("active");
+    badge.textContent = String(filtered.length);
+    if (filtered.length === 0) {
+      grid.innerHTML = `<p style="grid-column:1/-1; color:var(--ink-muted);">${escapeHtml(t("matcherNoResults"))}</p>`;
+    } else {
+      grid.innerHTML = note + filtered.slice(0, 12).map(renderCourseMiniCard).join("");
+      bindSaveButtons(grid);
+    }
   }
 
   function bindHomeEvents() {
-    const inp = document.getElementById("globalSearchInput");
-    const dd = document.getElementById("searchAutocomplete");
-    const clr = document.getElementById("searchClearBtn");
-    if (inp && dd) {
-      function updateAuto() {
-        const q = inp.value.trim().toLowerCase();
-        if (clr) clr.style.display = q ? "inline-flex" : "none";
-        if (q.length < 2) { dd.classList.remove("open"); dd.innerHTML = ""; return; }
-
-        const matches = [];
-        getDepartments().forEach((d) => {
-          const dm = d[state.lang] || d.en;
-          if ((d.en.name + " " + d.ta.name + " " + d.en.tagline).toLowerCase().includes(q)) {
-            matches.push({ href: `department.html?dept=${encodeURIComponent(d.id)}`, title: `${d.icon} ${dm.name}`, badge: "Dept" });
-          }
-        });
-        getCourses().forEach((c) => {
-          const cm = c[state.lang] || c.en;
-          if ((c.en.title + " " + c.ta.title + " " + c.en.shortCode).toLowerCase().includes(q)) {
-            matches.push({ href: `course.html?id=${encodeURIComponent(c.id)}`, title: cm.title, badge: c.level });
-          }
-        });
-        getCollegesList().forEach((col) => {
-          const cm = col[state.lang] || col.en;
-          if ((col.en.name + " " + col.district + " " + col.city).toLowerCase().includes(q)) {
-            matches.push({ href: `college.html?id=${encodeURIComponent(col.id)}`, title: cm.name, badge: col.district });
-          }
-        });
-
-        dd.classList.add("open");
-        dd.innerHTML = matches.length === 0
-          ? `<div style="padding:10px; color:var(--ink-muted); font-size:0.86rem;">No matches found. Try searching another course, college, or Tamil Nadu district.</div>`
-          : matches.slice(0, 12).map((m) => `<a href="${m.href}" class="autocomplete-item"><span>${esc(m.title)}</span><span class="pill-ug">${esc(m.badge)}</span></a>`).join("");
-      }
-
-      inp.addEventListener("input", updateAuto);
-      if (clr) clr.addEventListener("click", () => { inp.value = ""; updateAuto(); });
-      document.addEventListener("click", (e) => {
-        if (!inp.contains(e.target) && !dd.contains(e.target)) dd.classList.remove("open");
+    const searchInput = document.getElementById("globalSearchInput");
+    const clearBtn = document.getElementById("searchClearBtn");
+    if (searchInput) searchInput.addEventListener("input", runSearch);
+    if (clearBtn) {
+      clearBtn.addEventListener("click", () => {
+        searchInput.value = "";
+        runSearch();
       });
     }
 
-    document.querySelectorAll(".edu-lvl-btn").forEach((b) => {
-      b.addEventListener("click", () => {
-        document.querySelectorAll(".edu-lvl-btn").forEach((x) => x.classList.remove("active"));
-        b.classList.add("active");
-        state.homeEduLevel = b.getAttribute("data-level");
-        renderHomePathFinder();
+    const submitBtn = document.getElementById("matcherSubmitBtn");
+    const resetBtn = document.getElementById("matcherResetBtn");
+    if (submitBtn) submitBtn.addEventListener("click", runMatcher);
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        document.getElementById("matcherInterest").value = "all";
+        const styleEl = document.getElementById("matcherLearningStyle");
+        if (styleEl) styleEl.value = "all";
+        document.getElementById("matcherDistrict").value = "all";
+        document.getElementById("matcherResultsWrap").classList.remove("active");
       });
-    });
-    document.getElementById("pathStreamSelect")?.addEventListener("change", renderHomePathFinder);
+    }
 
-    document.querySelectorAll(".home-dept-pill").forEach((b) => {
-      b.addEventListener("click", () => {
-        document.querySelectorAll(".home-dept-pill").forEach((x) => x.classList.remove("active"));
-        b.classList.add("active");
-        state.homeDeptCat = b.getAttribute("data-cat");
-        renderHomeDeptsGrid();
+    const detectBtn = document.getElementById("homeDetectGoBtn");
+    if (detectBtn) {
+      detectBtn.addEventListener("click", () => {
+        if (!navigator.geolocation) {
+          window.location.href = "nearby.html";
+          return;
+        }
+        detectBtn.textContent = t("gpsLocating");
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            saveOrigin({
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              labelEn: "Your GPS Location",
+              labelTa: "உங்கள் GPS இருப்பிடம்",
+              isCustom: true
+            });
+            window.location.href = "nearby.html";
+          },
+          () => {
+            window.location.href = "nearby.html";
+          },
+          { timeout: 8000 }
+        );
       });
-    });
-    document.getElementById("homeDeptSearch")?.addEventListener("input", renderHomeDeptsGrid);
+    }
 
-    document.querySelectorAll(".pop-level-btn").forEach((b) => {
-      b.addEventListener("click", () => {
-        document.querySelectorAll(".pop-level-btn").forEach((x) => x.classList.remove("active"));
-        b.classList.add("active");
-        state.homePopLevel = b.getAttribute("data-level");
-        renderHomePopularCourses();
+    const quickCity = document.getElementById("homeQuickCitySelect");
+    if (quickCity) {
+      quickCity.addEventListener("change", () => {
+        const d = getDistricts().find((x) => x.en === quickCity.value);
+        if (d) {
+          saveOrigin({ lat: d.lat, lng: d.lng, labelEn: d.en, labelTa: d.ta, isCustom: true });
+          window.location.href = "nearby.html";
+        }
       });
-    });
-
-    document.getElementById("homeCollegeFinderForm")?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const d = document.getElementById("homeFinderDistrict")?.value || "all";
-      const c = document.getElementById("homeFinderCourse")?.value || "all";
-      const ty = document.getElementById("homeFinderType")?.value || "all";
-      const params = new URLSearchParams();
-      if (d !== "all") params.set("district", d);
-      if (c !== "all") params.set("course", c);
-      if (ty !== "all") params.set("type", ty);
-      window.location.href = `colleges.html${params.toString() ? "?" + params.toString() : ""}`;
-    });
+    }
   }
 
   // =========================================================================
-  // Page 2: MATCHER & REVERSE CAREER PATHFINDER (matcher.html)
+  // Department Page Renderer
   // =========================================================================
-  // =========================================================================
-  // OFFICIAL REGULATORY COUNCIL ELIGIBILITY ENGINE (TN & CENTRAL NORMS)
-  // =========================================================================
-  function getCategoryAdjustedThreshold(course, category) {
-    const base = course.minMarks || 50;
-    if (category === "OC") return base;
-    if (category === "BC" || category === "MBC") return Math.max(40, base - 5);
-    if (category === "SCST") return Math.max(40, base - 10);
-    return base;
-  }
+  function renderDepartmentPage() {
+    const params = new URLSearchParams(window.location.search);
+    const deptId = params.get("dept") || "engineering";
+    const dept = getDeptById(deptId);
 
-  function getRegulatoryMeta(course) {
-    const d = course.department;
-    const adm = (course.en.admissionProcess || "").toUpperCase();
-    const needsEntrance = /NEET|JEE|NATA|CLAT|TANCET|GATE|CAT|IMU|NCHM|NID|UCEED|CUET/.test(adm);
-    if (course.level === "PG") {
-      return {
-        council: "UGC / AICTE / Relevant Council & TN University Norms",
-        ruleEn: `Recognized Bachelor's degree in relevant discipline (min. 50% OC / 45% Reserved per AICTE & TN Univ G.O.). Entrance: ${course.en.admissionProcess}.`,
-        ruleTa: `தகுதியான இளங்கலைப் பட்டம் (OC 50% / இடஒதுக்கீடு 45%). சேர்க்கை: ${course.ta.admissionProcess}.`,
-        needsEntrance
-      };
+    const notFound = document.getElementById("deptNotFound");
+    const main = document.getElementById("deptMainContent");
+    if (!dept) {
+      if (notFound) notFound.style.display = "block";
+      if (main) main.style.display = "none";
+      return;
     }
-    if (d === "engineering") return {
-      council: "AICTE & Anna University (TNEA Norms)",
-      ruleEn: "AICTE / TNEA G.O.: 10+2 Physics, Chemistry & Mathematics (PCM) pass with min. 45% OC (40% BC/BCM/MBC/DNC/SC/SCA/ST).",
-      ruleTa: "AICTE / TNEA விதி: 12-ஆம் வகுப்பு PCM (OC 45% / இடஒதுக்கீடு 40%).",
-      needsEntrance: true
-    };
-    if (d === "architecture") return {
-      council: "Council of Architecture (CoA) & TNEA B.Arch Norms",
-      ruleEn: "CoA Mandatory Rule: 10+2 PCM with min. 50% aggregate (45% Reserved) AND valid CoA NATA / JEE Paper-2 score.",
-      ruleTa: "CoA கட்டாய விதி: +2 PCM 50% மற்றும் NATA / JEE Paper-2 மதிப்பெண் அவசியம்.",
-      needsEntrance: true
-    };
-    if (d === "medical" && /NEET/.test(adm)) return {
-      council: "NMC / DCI / NCISM & TN Medical Selection Norms",
-      ruleEn: "NMC/DCI/NCISM Rule: 10+2 PCB + English (50% OC / 40% BC-MBC-SC-ST in PCB) AND mandatory NEET-UG qualification.",
-      ruleTa: "NMC/DCI விதி: 12-ஆம் வகுப்பு PCB + ஆங்கிலம் (50% OC / 40% இடஒதுக்கீடு) + NEET-UG தகுதி கட்டாயம்.",
-      needsEntrance: true
-    };
-    if (d === "pharmacy") return {
-      council: "Pharmacy Council of India (PCI) Norms",
-      ruleEn: "PCI Regulation: 10+2 Pass with Physics, Chemistry and Biology or Mathematics (PCB / PCM) + English.",
-      ruleTa: "PCI விதி: 12-ஆம் வகுப்பில் இயற்பியல், வேதியியல் + உயிரியல் அல்லது கணிதம் (PCB/PCM).",
-      needsEntrance
-    };
-    if (d === "nursing") return {
-      council: "Indian Nursing Council (INC) & TN Health Norms",
-      ruleEn: "INC Norm: 10+2 PCB + English (min. 45% OC / 40% SC-ST aggregate in PCB) via TN DME Nursing Counseling.",
-      ruleTa: "INC விதி: 12-ஆம் வகுப்பு PCB + ஆங்கிலம் (OC 45% / SC-ST 40%).",
-      needsEntrance: false
-    };
-    if (d === "rehabilitation" || d === "optometry" || d === "dental-technology" || d === "medical") return {
-      council: "RCI / TN Dr. M.G.R. Medical Univ / NCAHP Norms",
-      ruleEn: "10+2 Science (PCB / PCMB per program) with TN Paramedical Counseling / Institutional Screening (NEET NOT required unless MBBS/BDS/AYUSH).",
-      ruleTa: "12-ஆம் வகுப்பு அறிவியல் (PCB / PCMB); துணை மருத்துவக் கலந்தாய்வு / கல்லூரித் தகுதி.",
-      needsEntrance
-    };
-    if (d === "law") return {
-      council: "Bar Council of India (BCI) & TNDALU Norms",
-      ruleEn: `BCI Legal Education Rule: 10+2 in ANY stream with min. ${course.minMarks}% OC (42% BC/MBC, 40% SC/ST for GLCs; CLAT mandatory for TNNLU).`,
-      ruleTa: "BCI விதி: 12-ஆம் வகுப்பில் எந்தப் பிரிவும் (OC 45% / BC-MBC 42% / SC-ST 40%; TNNLU-க்கு CLAT அவசியம்).",
-      needsEntrance
-    };
-    if (d === "agriculture" || d === "veterinary-fisheries") return {
-      council: "ICAR / VCI / TNAU / TANUVAS / TNJFU Norms",
-      ruleEn: "ICAR / VCI Minimum Standards: 10+2 PCB / PCMB (50% OC / 40% SC-ST in PCB+English for B.V.Sc. & A.H.; State Merit Counseling).",
-      ruleTa: "ICAR / VCI விதி: 12-ஆம் வகுப்பு PCB / PCMB (B.V.Sc.-க்கு OC 50% / SC-ST 40%).",
-      needsEntrance: false
-    };
-    return {
-      council: "UGC / AICTE / TN State University (TNGASA) Norms",
-      ruleEn: `10+2 pass in eligible stream (${course.en.eligibility}) with TN State / Autonomous College merit cutoff.`,
-      ruleTa: `தகுதியான 12-ஆம் வகுப்புப் பிரிவு (${course.ta.eligibility}) மற்றும் கல்லூரி மதிப்பெண் தகுதி.`,
-      needsEntrance
-    };
-  }
+    if (notFound) notFound.style.display = "none";
+    if (main) main.style.display = "block";
 
-  function evaluateCourseEligibility(course, qual, marks, category, entranceStatus) {
-    const meta = getRegulatoryMeta(course);
-    const reqMarks = getCategoryAdjustedThreshold(course, category);
-
-    let qualOk = false;
-    if (course.level === "PG") {
-      qualOk = qual === "ug-done";
-    } else if (qual !== "ug-done") {
-      if (qual === "12th-sci-both") {
-        qualOk = course.qualificationTags.some((q) => ["12th-sci-maths", "12th-sci-bio", "12th-sci-both", "12th-any"].includes(q));
-      } else if (qual === "12th-arts") {
-        qualOk = course.qualificationTags.includes("12th-comm-arts") || course.qualificationTags.includes("12th-any") || course.qualificationTags.includes("12th-arts");
-      } else {
-        qualOk = course.qualificationTags.includes(qual) || course.qualificationTags.includes("12th-any");
-      }
-    }
-
-    if (!qualOk) {
-      return {
-        status: "ineligible",
-        badgeClass: "pill-warn",
-        verdictEn: "Not Eligible (Missing Mandatory Subject / Qualification)",
-        verdictTa: "தகுதியற்றது (தேவையான பாடப்பிரிவு / கல்வித் தகுதி இல்லை)",
-        detailEn: `Requires ${course.level === "PG" ? "completed UG degree" : course.en.eligibility}. ${meta.ruleEn}`,
-        detailTa: `${course.level === "PG" ? "இளங்கலைப் பட்டம்" : course.ta.eligibility} தேவை. ${meta.ruleTa}`,
-        council: meta.council
-      };
-    }
-
-    if (marks < reqMarks) {
-      return {
-        status: "ineligible",
-        badgeClass: "pill-warn",
-        verdictEn: `Not Eligible (Below Regulatory ${reqMarks}% Threshold for ${category})`,
-        verdictTa: `தகுதியற்றது (${category} பிரிவிற்கான குறைந்தபட்ச ${reqMarks}% மதிப்பெண் இல்லை)`,
-        detailEn: meta.ruleEn,
-        detailTa: meta.ruleTa,
-        council: meta.council
-      };
-    }
-
-    if (meta.needsEntrance || entranceStatus === "not-appeared") {
-      const waitNoteEn = meta.needsEntrance && entranceStatus === "not-appeared"
-        ? `Qualifies on +2/UG subjects (${marks}% >= ${reqMarks}%), BUT mandatory entrance/counseling clearance is pending.`
-        : `Meets subject & aggregate rules (${marks}% >= ${reqMarks}%). Final admission depends on entrance rank / TNEA / state counseling cutoff.`;
-      const waitNoteTa = meta.needsEntrance && entranceStatus === "not-appeared"
-        ? `பள்ளி/பட்டப் பிரிவில் தகுதி உண்டு (${marks}% >= ${reqMarks}%), ஆனால் கட்டாய நுழைவுத் தேர்வுத் தேர்ச்சி தேவை.`
-        : `பாடம் & மதிப்பெண் தகுதி உண்டு (${marks}% >= ${reqMarks}%). நுழைவுத் தேர்வு / கலந்தாய்வு கட்-ஆஃப் அடிப்படையில் சேர்க்கை.`;
-      return {
-        status: "conditional",
-        badgeClass: "pill-pg",
-        verdictEn: "Conditionally Eligible (Entrance / Cutoff Required)",
-        verdictTa: "நிபந்தனைத் தகுதி (நுழைவுத் தேர்வு / கட்-ஆஃப் தேவை)",
-        detailEn: `${waitNoteEn} Rule: ${meta.ruleEn}`,
-        detailTa: `${waitNoteTa} விதி: ${meta.ruleTa}`,
-        council: meta.council
-      };
-    }
-
-    return {
-      status: "eligible",
-      badgeClass: "pill-verified",
-      verdictEn: "Eligible (Meets Regulatory Subjects & Marks)",
-      verdictTa: "தகுதியானது (அதிகாரப்பூர்வ பாட & மதிப்பெண் விதிகள் பூர்த்தி)",
-      detailEn: `Your marks (${marks}% vs ${reqMarks}% ${category} norm) and stream satisfy regulatory guidelines. Rule: ${meta.ruleEn}`,
-      detailTa: `உங்கள் மதிப்பெண் (${marks}% vs ${reqMarks}% ${category} விதி) மற்றும் பாடப்பிரிவு விதிகளுக்குப் பொருந்துகிறது. ${meta.ruleTa}`,
-      council: meta.council
-    };
-  }
-
-  function renderMatcherPage() {
-    populateDistrictOptions(document.getElementById("matcherDistrict"), "distAny");
-    const revSel = document.getElementById("reverseCareerSelect");
-    const paths = window.COURSENEST_CAREER_PATHS || [];
-    if (revSel) {
-      const prev = revSel.value || (paths[0] && paths[0].id);
-      revSel.innerHTML = paths.map((p) => {
-        const m = p[state.lang] || p.en;
-        return `<option value="${esc(p.id)}" ${p.id === prev ? "selected" : ""}>${esc(m.role)}</option>`;
-      }).join("");
-      renderReversePath(revSel.value);
-    }
-    runEligibilityMatcher();
-  }
-
-  function runEligibilityMatcher() {
-    const qual = (document.getElementById("matcherQual") || {}).value || "12th-sci-maths";
-    const marks = Number((document.getElementById("matcherMarks") || {}).value || 75);
-    const category = (document.getElementById("matcherCategory") || {}).value || "OC";
-    const interest = (document.getElementById("matcherInterest") || {}).value || "all";
-    const dist = (document.getElementById("matcherDistrict") || {}).value || "all";
-
-    let list = getCourses().filter((c) => {
-      const ev = evaluateCourseEligibility(c, qual, marks, category, "appeared");
-      return ev.status !== "ineligible";
-    });
-
-    if (interest !== "all") list = list.filter((c) => c.interestTags.includes(interest));
-    if (dist !== "all") {
-      const distMatch = list.filter((c) => (c.en.colleges || []).some((col) => col.district === dist));
-      if (distMatch.length > 0) list = distMatch;
-    }
-
-    const badge = document.getElementById("matcherCountBadge");
-    const grid = document.getElementById("matcherResultsGrid");
-    if (badge) badge.textContent = `${list.length} Eligible / Conditional Courses (${category})`;
-    if (grid) {
-      grid.innerHTML = list.length ? list.map((c) => {
-        const cardHtml = renderCourseMiniCard(c);
-        const ev = evaluateCourseEligibility(c, qual, marks, category, "appeared");
-        return cardHtml.replace(`<div class="card-meta-box">`, `<div class="card-meta-box"><div><span class="${ev.badgeClass}">${esc(state.lang === "ta" ? ev.verdictTa : ev.verdictEn)}</span> <small style="color:var(--ink-muted);">${esc(ev.council)}</small></div>`);
-      }).join("") : `<p style="color:var(--ink-muted);">Try adjusting your group, marks %, category, or interest filter.</p>`;
-      bindCourseCardButtons(grid);
-    }
-  }
-
-  function renderReversePath(pathId) {
-    const paths = window.COURSENEST_CAREER_PATHS || [];
-    const p = paths.find((x) => x.id === pathId) || paths[0];
-    const box = document.getElementById("reversePathVisualizer");
-    if (!p || !box) return;
-    const m = p[state.lang] || p.en;
-    const colLinks = (m.colleges || []).map((cid) => {
-      const c = getCollegeById(cid);
-      if (!c) return "";
-      const cm = c[state.lang] || c.en;
-      return `<a href="college.html?id=${encodeURIComponent(c.id)}" class="subject-chip">${esc(cm.name)}</a>`;
-    }).join("");
-
-    box.innerHTML = `
-      <div class="career-flow">
-        <div class="career-flow-node"><small>Step 1 · Class 11–12</small><strong>${esc(m.school)}</strong></div>
-        <div class="career-flow-node"><small>Step 2 · Degree Track</small><strong>${esc(m.degree)}</strong></div>
-        <div class="career-flow-node"><small>Step 3 · Entrance / Selection</small><strong>${esc(m.exam)}</strong></div>
-        <div class="career-flow-node"><small>Step 4 · Core Mastery</small><strong>${esc(m.skills)}</strong></div>
-        <div class="career-flow-node"><small>Step 5 · Target Career</small><strong style="color:#FDE68A;">${esc(m.role)}</strong></div>
-      </div>
-      <div style="margin-top:14px;">
-        <span style="font-size:0.8rem; font-weight:700; color:var(--accent-primary); display:block; margin-bottom:6px;">Top Verified Tamil Nadu Institutions:</span>
-        <div class="subject-chips">${colLinks}</div>
-      </div>
-    `;
-  }
-
-  function bindMatcherEvents() {
-    ["matcherQual", "matcherMarks", "matcherCategory", "matcherInterest", "matcherDistrict"].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.addEventListener("change", runEligibilityMatcher);
-    });
-    const btn = document.getElementById("matcherCheckBtn");
-    if (btn) btn.addEventListener("click", runEligibilityMatcher);
-    const rev = document.getElementById("reverseCareerSelect");
-    if (rev) rev.addEventListener("change", () => renderReversePath(rev.value));
-  }
-
-  // =========================================================================
-  // Page 3: ALL 33 DEPARTMENTS (departments.html)
-  // =========================================================================
-  function renderDepartmentsPage() {
-    const q = ((document.getElementById("deptDirSearch") || {}).value || "").trim().toLowerCase();
-    const cat = (document.getElementById("deptCatFilter") || {}).value || "all";
-    let list = getDepartments();
-    if (cat !== "all") list = list.filter((d) => d.category === cat);
-    if (q) {
-      list = list.filter((d) => (d.en.name + " " + d.ta.name + " " + d.en.tagline + " " + d.ta.tagline).toLowerCase().includes(q));
-    }
-    const grid = document.getElementById("allDeptsGrid");
-    const countEl = document.getElementById("deptDirCount");
-    if (countEl) countEl.textContent = `${list.length} / 33`;
-    if (grid) grid.innerHTML = list.map(renderDeptCard).join("");
-  }
-
-  function bindDepartmentsEvents() {
-    const s = document.getElementById("deptDirSearch");
-    const f = document.getElementById("deptCatFilter");
-    if (s) s.addEventListener("input", renderDepartmentsPage);
-    if (f) f.addEventListener("change", renderDepartmentsPage);
-  }
-
-  // =========================================================================
-  // Page 4: SINGLE DEPARTMENT (department.html?dept=<id>)
-  // =========================================================================
-  function renderSingleDepartmentPage() {
-    const id = new URLSearchParams(window.location.search).get("dept") || "engineering";
-    const dept = getDeptById(id) || getDepartments()[0];
-    if (!dept) return;
+    const meta = dept[state.lang] || dept.en;
+    const vis = getDeptVisual(dept);
     document.body.setAttribute("data-dept-theme", dept.id);
-    const m = dept[state.lang] || dept.en;
-    document.title = `${m.name} — CourseNest`;
+    document.title = `${meta.name} — CourseNest`;
+    document.getElementById("deptCrumbName").textContent = meta.name;
 
-    const courses = getCourses().filter((c) => c.department === dept.id);
-    document.getElementById("deptCrumbName").textContent = m.name;
-    document.getElementById("deptTitle").textContent = `${dept.icon} ${m.name}`;
-    document.getElementById("deptOverview").textContent = m.overview;
-    document.getElementById("deptAdmissionBody").textContent = m.admissionBody;
-    document.getElementById("deptUgCountPill").textContent = `${courses.filter((c) => c.level === "UG").length} ${t("deptUgLabel")}`;
-    document.getElementById("deptPgCountPill").textContent = `${courses.filter((c) => c.level === "PG").length} ${t("deptPgLabel")}`;
-    document.getElementById("deptCareerTags").innerHTML = (m.careerTags || []).map((tag) => `<span class="pill-tag">${esc(tag)}</span>`).join("");
-    document.getElementById("deptBannerArtwork").innerHTML = window.getDeptBannerArtwork ? window.getDeptBannerArtwork(dept.id) : "";
+    const bannerCard = document.getElementById("deptBannerCard");
+    if (bannerCard) bannerCard.style.setProperty("--dept-accent", vis.color);
 
-    document.getElementById("guideSchoolGroupValue").textContent = m.recommendedSchoolGroup;
-    document.getElementById("guideStoryText").textContent = m.storyOverview;
-    document.getElementById("guideLoveIfList").innerHTML = (m.loveIf || []).map((li) => `<li>✓ ${esc(li)}</li>`).join("");
-    document.getElementById("guideFutureScopeText").textContent = m.futureScope;
+    const counts = getDeptCourseCounts(dept.id);
+    document.getElementById("deptUgCountPill").textContent = `${counts.ug} ${t("deptUgLabel")}`;
+    document.getElementById("deptPgCountPill").textContent = `${counts.pg} ${t("deptPgLabel")}`;
+    document.getElementById("deptAdmissionBody").textContent = meta.admissionBody;
+    document.getElementById("deptTitle").textContent = `${vis.icon} ${meta.name}`;
+    document.getElementById("deptOverview").textContent = meta.overview;
+    document.getElementById("deptCareerTags").innerHTML = (meta.careerTags || [])
+      .map((tag) => `<span class="pill-tag">${escapeHtml(tag)}</span>`).join("");
+    document.getElementById("deptBannerArtwork").innerHTML = getDeptBannerArtwork(dept.id);
 
-    populateDistrictOptions(document.getElementById("deptDistrictFilter"), "districtAll");
+    // School Student's Department Discovery Guide
+    document.getElementById("guideSchoolGroupValue").textContent = meta.recommendedSchoolGroup || "—";
+    document.getElementById("guideStoryText").textContent = meta.storyOverview || meta.overview;
+    document.getElementById("guideLoveIfList").innerHTML = (meta.loveIf || [])
+      .map((item) => `<li>✓ ${escapeHtml(item)}</li>`).join("");
+    document.getElementById("guideFutureScopeText").textContent = meta.futureScope || "—";
+
+    // Toolbar filters
+    const distFilter = document.getElementById("deptDistrictFilter");
+    if (distFilter) {
+      const prev = state.deptDistrict || "all";
+      let html = `<option value="all">${escapeHtml(t("districtAll"))}</option>`;
+      getDistricts().forEach((d) => {
+        const label = state.lang === "ta" ? `${d.ta} (${d.en})` : d.en;
+        html += `<option value="${escapeHtml(d.en)}">${escapeHtml(label)}</option>`;
+      });
+      distFilter.innerHTML = html;
+      distFilter.value = prev;
+    }
+
     const switcher = document.getElementById("deptSwitchSelect");
     if (switcher) {
-      switcher.innerHTML = getDepartments().map((d) => `<option value="${esc(d.id)}" ${d.id === dept.id ? "selected" : ""}>${d.icon} ${esc((d[state.lang] || d.en).name)}</option>`).join("");
+      switcher.innerHTML = getDepartments().map((d) => {
+        const dm = d[state.lang] || d.en;
+        const dVis = getDeptVisual(d);
+        return `<option value="${escapeHtml(d.id)}" ${d.id === dept.id ? "selected" : ""}>${dVis.icon} ${escapeHtml(dm.name)}</option>`;
+      }).join("");
     }
 
-    renderDeptCoursesList(dept.id);
+    renderDepartmentCourses(dept.id);
   }
 
-  function renderDeptCoursesList(deptId) {
-    let list = getCourses().filter((c) => c.department === deptId);
+  function renderDepartmentCourses(deptId) {
+    let deptCourses = getCourses().filter((c) => c.department === deptId);
     if (state.deptDistrict !== "all") {
-      list = list.filter((c) => (c.en.colleges || []).some((col) => col.district === state.deptDistrict));
+      deptCourses = deptCourses.filter((c) =>
+        getCourseColleges(c, "en").some((col) => col.district === state.deptDistrict)
+      );
     }
-    const ug = list.filter((c) => c.level === "UG");
-    const pg = list.filter((c) => c.level === "PG");
+
+    const ugList = deptCourses.filter((c) => c.level === "UG");
+    const pgList = deptCourses.filter((c) => c.level === "PG");
 
     const layout = document.getElementById("programsLayout");
     const ugSec = document.getElementById("ugSection");
     const pgSec = document.getElementById("pgSection");
-    layout.classList.toggle("side-by-side", state.deptView === "side");
-    ugSec.style.display = state.deptView === "pg" ? "none" : (ug.length ? "block" : "none");
-    pgSec.style.display = state.deptView === "ug" ? "none" : (pg.length ? "block" : "none");
+    const noBox = document.getElementById("deptNoCourses");
 
-    document.getElementById("ugFilteredBadge").textContent = `${ug.length} UG`;
-    document.getElementById("pgFilteredBadge").textContent = `${pg.length} PG`;
+    layout.classList.toggle("side-by-side", state.deptView === "side");
+    ugSec.style.display = state.deptView === "pg" ? "none" : (ugList.length ? "block" : "none");
+    pgSec.style.display = state.deptView === "ug" ? "none" : (pgList.length ? "block" : "none");
+
+    document.getElementById("ugFilteredBadge").textContent = `${ugList.length} UG`;
+    document.getElementById("pgFilteredBadge").textContent = `${pgList.length} PG`;
+
     const ugGrid = document.getElementById("ugCoursesGrid");
     const pgGrid = document.getElementById("pgCoursesGrid");
-    ugGrid.innerHTML = ug.map(renderCourseMiniCard).join("");
-    pgGrid.innerHTML = pg.map(renderCourseMiniCard).join("");
-    bindCourseCardButtons(ugGrid);
-    bindCourseCardButtons(pgGrid);
+    ugGrid.innerHTML = ugList.map(renderCourseMiniCard).join("");
+    pgGrid.innerHTML = pgList.map(renderCourseMiniCard).join("");
+    bindSaveButtons(ugGrid);
+    bindSaveButtons(pgGrid);
 
-    document.getElementById("deptNoCourses").style.display = list.length === 0 ? "block" : "none";
+    const visibleCount = (state.deptView === "pg" ? pgList.length : (state.deptView === "ug" ? ugList.length : deptCourses.length));
+    noBox.style.display = visibleCount === 0 ? "block" : "none";
   }
 
   function bindDepartmentEvents() {
-    document.querySelectorAll(".view-tab-btn").forEach((b) => {
-      b.addEventListener("click", () => {
-        document.querySelectorAll(".view-tab-btn").forEach((x) => x.classList.remove("active"));
-        b.classList.add("active");
-        state.deptView = b.getAttribute("data-view");
-        renderDeptCoursesList(new URLSearchParams(window.location.search).get("dept") || "engineering");
+    document.querySelectorAll(".view-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".view-tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.deptView = btn.getAttribute("data-view") || "both";
+        const params = new URLSearchParams(window.location.search);
+        renderDepartmentCourses(params.get("dept") || "engineering");
       });
     });
-    const dist = document.getElementById("deptDistrictFilter");
-    if (dist) dist.addEventListener("change", () => {
-      state.deptDistrict = dist.value;
-      renderDeptCoursesList(new URLSearchParams(window.location.search).get("dept") || "engineering");
-    });
-    const sw = document.getElementById("deptSwitchSelect");
-    if (sw) sw.addEventListener("change", () => { window.location.href = `department.html?dept=${encodeURIComponent(sw.value)}`; });
+
+    const distFilter = document.getElementById("deptDistrictFilter");
+    if (distFilter) {
+      distFilter.addEventListener("change", () => {
+        state.deptDistrict = distFilter.value;
+        const params = new URLSearchParams(window.location.search);
+        renderDepartmentCourses(params.get("dept") || "engineering");
+      });
+    }
+
+    const switcher = document.getElementById("deptSwitchSelect");
+    if (switcher) {
+      switcher.addEventListener("change", () => {
+        window.location.href = `department.html?dept=${encodeURIComponent(switcher.value)}`;
+      });
+    }
   }
 
   // =========================================================================
-  // Page 5: COURSE DOSSIER (course.html?id=<id>)
+  // Course Dossier Page Renderer
   // =========================================================================
-  function renderCourseDossierPage() {
-    const cid = new URLSearchParams(window.location.search).get("id");
-    const course = getCourseById(cid) || getCourses()[0];
-    if (!course) return;
-    pushHistory("course", course.id);
+  function renderCoursePage() {
+    const params = new URLSearchParams(window.location.search);
+    const courseId = params.get("id");
+    const course = getCourseById(courseId) || getCourses()[0];
 
-    const m = course[state.lang] || course.en;
+    const notFound = document.getElementById("courseNotFound");
+    const main = document.getElementById("courseMainContent");
+    if (!course) {
+      notFound.style.display = "block";
+      main.style.display = "none";
+      return;
+    }
+    notFound.style.display = "none";
+    main.style.display = "block";
+
+    const meta = course[state.lang] || course.en;
     const dept = getDeptById(course.department);
-    const dm = dept ? (dept[state.lang] || dept.en) : { name: course.department };
-    document.body.setAttribute("data-dept-theme", course.department);
-    document.title = `${m.title} — CourseNest`;
+    const deptMeta = dept ? (dept[state.lang] || dept.en) : { name: course.department, careerTags: [] };
 
-    document.getElementById("crumbDeptLink").textContent = dm.name;
-    document.getElementById("crumbDeptLink").href = `department.html?dept=${encodeURIComponent(course.department)}`;
-    document.getElementById("crumbCourseTitle").textContent = m.shortCode;
+    document.title = `${meta.title} — CourseNest`;
+    const deptLink = document.getElementById("crumbDeptLink");
+    deptLink.textContent = deptMeta.name;
+    deptLink.href = `department.html?dept=${encodeURIComponent(course.department)}`;
+    document.getElementById("crumbLevelBadge").textContent = course.level;
+    document.getElementById("crumbCourseTitle").textContent = meta.shortCode;
     document.getElementById("backToDeptBtn").href = `department.html?dept=${encodeURIComponent(course.department)}`;
 
-    document.getElementById("courseLevelPill").textContent = course.level;
-    document.getElementById("courseCodePill").textContent = m.shortCode;
-    document.getElementById("courseTitle").textContent = m.title;
-    document.getElementById("courseOverviewHero").textContent = m.overview;
-    document.getElementById("courseOverviewBody").textContent = m.overview;
+    const lvlPill = document.getElementById("courseLevelPill");
+    lvlPill.textContent = course.level;
+    lvlPill.className = course.level === "UG" ? "pill-ug" : "pill-pg";
+    document.getElementById("courseCodePill").textContent = meta.shortCode;
+    document.getElementById("courseTitle").textContent = meta.title;
+    document.getElementById("courseOverviewHero").textContent = meta.overview;
+    document.getElementById("courseOverviewBody").textContent = meta.overview;
 
-    const saved = state.shortlist.includes(course.id);
-    document.getElementById("saveShortlistBtn").textContent = saved ? t("savedShortlistBtn") : t("saveShortlistBtn");
+    const saveBtn = document.getElementById("saveShortlistBtn");
+    const isSaved = state.shortlist.includes(course.id);
+    saveBtn.textContent = isSaved ? t("savedShortlistBtn") : t("saveShortlistBtn");
+    saveBtn.classList.toggle("saved", isSaved);
 
     document.getElementById("snapLevelVal").textContent = course.level;
-    document.getElementById("snapDurationVal").textContent = m.duration;
-    document.getElementById("snapSemestersVal").textContent = m.semesters;
-    document.getElementById("snapMediumVal").textContent = m.medium;
-    document.getElementById("snapFeeVal").textContent = m.feeEstimate;
+    document.getElementById("snapDurationVal").textContent = meta.duration;
+    document.getElementById("snapSemestersVal").textContent = String(meta.semesters);
+    document.getElementById("snapMediumVal").textContent = meta.medium;
+    document.getElementById("snapTypeVal").textContent = meta.programType;
 
-    document.getElementById("eligStreamVal").textContent = m.eligibility;
-    document.getElementById("eligCutoffVal").textContent = m.cutoffInfo;
-    document.getElementById("eligAdmissionVal").textContent = m.admissionProcess;
+    document.getElementById("eligStreamVal").textContent = meta.eligibility;
+    document.getElementById("eligCutoffVal").textContent = meta.cutoffInfo;
+    document.getElementById("eligAdmissionVal").textContent = meta.admissionProcess;
 
-    renderCourseEligibilityWidget(course);
-
-    // Interactive Career Path Visualizer + Indicative Salary
-    const salOut = document.getElementById("courseIndicativeSalary");
-    if (salOut) salOut.textContent = m.salaryRange;
-
-    document.getElementById("careerVisualizerFlow").innerHTML = `
-      <div class="career-flow-node"><small>${esc(t("vizStep1"))}</small><strong>${esc(m.shortCode)} (${esc(m.duration)})</strong></div>
-      <div class="career-flow-node"><small>${esc(t("vizStep2"))}</small><strong>${esc((m.skills || []).join(", "))}</strong></div>
-      <div class="career-flow-node"><small>${esc(t("vizStep3"))}</small><strong>${esc((m.projects || []).join(" · "))}</strong></div>
-      <div class="career-flow-node"><small>${esc(t("vizStep4"))}</small><strong>${esc(m.internshipPath)}</strong></div>
-      <div class="career-flow-node"><small>${esc(t("vizStep5"))}</small><strong>${esc((m.careerRoles || [])[0] || "Specialist")}</strong><br/><small style="text-transform:none; color:var(--ink-secondary); margin-top:4px;">${esc(t("salaryRangeLabel"))}: ${esc(m.salaryRange)}</small></div>
-      <div class="career-flow-node"><small>${esc(t("vizStep6"))}</small><strong style="color:#FDE68A;">${esc(m.higherStudies)}</strong></div>
-    `;
-
-    document.getElementById("semesterRoadmap").innerHTML = (m.semesterSubjects || []).map((s, idx) => `
-      <div class="roadmap-step" data-step="${idx + 1}">
-        <h4 style="margin:0 0 8px; color:#FFFFFF;">${esc(s.phase)}</h4>
-        <div class="subject-chips">${(s.subjects || []).map((sub) => `<span class="subject-chip">${esc(sub)}</span>`).join("")}</div>
+    // Visual Semester Roadmap Timeline
+    const roadmap = document.getElementById("semesterRoadmap");
+    roadmap.innerHTML = (meta.semesterSubjects || []).map((block, i) => `
+      <div class="roadmap-step" data-step="${i + 1}">
+        <h3 class="roadmap-phase-title">${escapeHtml(block.phase)}</h3>
+        <div class="subject-chips">
+          ${(block.subjects || []).map((s) => `<span class="subject-chip">${escapeHtml(s)}</span>`).join("")}
+        </div>
       </div>
     `).join("");
 
-    document.getElementById("practicalExposureVal").textContent = m.practicalExposure;
-    document.getElementById("courseDeptArtwork").innerHTML = window.getDeptBannerArtwork ? window.getDeptBannerArtwork(course.department) : "";
+    document.getElementById("practicalExposureVal").textContent = meta.practicalExposure;
+    document.getElementById("courseDeptTags").innerHTML = (deptMeta.careerTags || [])
+      .map((tag) => `<span class="pill-tag">${escapeHtml(tag)}</span>`).join("");
 
-    populateDistrictOptions(document.getElementById("courseCitySelect"), "distAny");
-    renderCourseCollegesTable(course);
+    document.getElementById("careerRolesList").innerHTML = (meta.careerRoles || [])
+      .map((r) => `<span class="subject-chip">${escapeHtml(r)}</span>`).join("");
+    document.getElementById("careerRecruitersVal").textContent = meta.recruiters;
+    document.getElementById("careerSalaryVal").textContent = meta.salaryRange;
+    document.getElementById("careerHigherVal").textContent = meta.higherStudies;
+
+    populateDistrictSelect(document.getElementById("courseCitySelect"), "selectCityPlaceholder");
+    renderCourseColleges(course);
   }
 
-  function renderCourseEligibilityWidget(course) {
-    const out = document.getElementById("courseEligVerdict");
-    if (!out || !course) return;
-    const qual = document.getElementById("courseEligQual")?.value || (course.level === "PG" ? "ug-done" : "12th-sci-maths");
-    const marks = Number(document.getElementById("courseEligMarks")?.value || 72);
-    const cat = document.getElementById("courseEligCategory")?.value || "OC";
-    const ent = document.getElementById("courseEligEntrance")?.value || "appeared";
-    const ev = evaluateCourseEligibility(course, qual, marks, cat, ent);
-    out.innerHTML = `
-      <div class="glass-card" style="padding:14px; border-radius:12px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
-          <span class="${ev.badgeClass}">${esc(state.lang === "ta" ? ev.verdictTa : ev.verdictEn)}</span>
-          <small style="color:#FDE68A; font-weight:700;">${esc(ev.council)}</small>
-        </div>
-        <p style="margin:0; font-size:0.86rem; color:var(--ink-secondary);">${esc(state.lang === "ta" ? ev.detailTa : ev.detailEn)}</p>
-      </div>
-    `;
-  }
+  function renderCourseColleges(course) {
+    document.getElementById("courseActiveOrigin").textContent = originLabel();
+    const noteEl = document.getElementById("courseOriginNote");
+    if (noteEl) noteEl.style.display = state.origin.isCustom ? "none" : "block";
 
-  function renderCourseCollegesTable(course) {
-    document.getElementById("courseActiveOrigin").textContent = originText();
-    const list = ((course[state.lang] || course.en).colleges || []).map((raw) => {
-      const liveCol = getCollegeById(raw.id);
-      const info = liveCol ? { ...(liveCol[state.lang] || liveCol.en), admissionMode: raw.admissionMode } : raw;
-      return { info, km: haversineKm(state.origin.lat, state.origin.lng, info.lat, info.lng) };
+    const rows = getCourseColleges(course, state.lang).map((info) => {
+      const km = haversineKm(state.origin.lat, state.origin.lng, info.lat, info.lng);
+      return { info, km };
     }).sort((a, b) => a.km - b.km);
 
-    document.getElementById("courseCollegesBody").innerHTML = list.map(({ info, km }) => {
-      const z = zoneBadge(km);
-      const ver = info.verificationStatus || info.verifiedStatus || "Verified";
-      const verDate = info.lastVerifiedDate || "2026-12";
+    const maxR = state.courseRadius === "all" ? Infinity : Number(state.courseRadius);
+    const filtered = rows.filter((r) => r.km <= maxR);
+
+    const tbody = document.getElementById("courseCollegesBody");
+    const noBox = document.getElementById("courseNoColleges");
+    if (filtered.length === 0) {
+      tbody.innerHTML = "";
+      noBox.style.display = "block";
+      return;
+    }
+    noBox.style.display = "none";
+
+    tbody.innerHTML = filtered.map(({ info, km }) => {
+      const zone = getZoneInfo(km);
       return `
         <tr>
           <td>
-            <a href="college.html?id=${encodeURIComponent(info.id)}" style="font-weight:800; color:#FFFFFF; text-decoration:underline;">${esc(info.name)}</a>
-            <div style="font-size:0.78rem; color:var(--ink-muted);">Est. ${esc(info.establishedYear)} • ${esc(info.city)}, ${esc(info.district)}</div>
-            <span class="${ver === "Verified" ? "pill-verified" : "pill-warn"}" style="margin-top:4px;">${ver === "Verified" ? `✓ Verified (${esc(verDate)})` : "⚠ Needs Update"}</span>
+            <span class="col-name-strong">${escapeHtml(info.name)}</span>
+            <span class="col-address-text">${escapeHtml(t("colEstLabel"))} ${escapeHtml(info.establishedYear || "")} • ${escapeHtml(info.city)}, ${escapeHtml(info.district)} • ${escapeHtml(info.address)}</span>
           </td>
-          <td><strong>${esc(info.type)}</strong><br/><small>${esc(info.affiliationBody || info.affiliation)}</small></td>
-          <td><span class="pill-pg">${esc(info.naacOrNirfSource || info.nirfOrNaac)}</span><br/><small>${esc(info.feeRange || "")}</small><br/><small>${esc(info.admissionMode || info.admissionEntrance)}</small></td>
-          <td><span class="dist-badge ${z.cls}">${km.toFixed(1)} km</span></td>
           <td>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <a href="college.html?id=${encodeURIComponent(info.id)}" class="col-link-pill">Profile</a>
-              <a href="${esc(info.officialWebsite || info.website)}" target="_blank" rel="noopener noreferrer" class="col-link-pill">Verify Site ↗</a>
-              <a href="${esc(mapsUrl(info))}" target="_blank" rel="noopener noreferrer" class="col-link-pill">Maps ↗</a>
+            <strong style="color:#FFFFFF;">${escapeHtml(info.type)}</strong><br/>
+            <small style="color:var(--ink-muted);">${escapeHtml(info.universityAffiliation || info.affiliation)}</small>
+          </td>
+          <td>
+            <span class="pill-pg">${escapeHtml(info.nirfOrNaac)}</span><br/>
+            <small style="display:inline-block; margin-top:5px; color:var(--ink-secondary);">${escapeHtml(info.notableFor || "")}</small>
+          </td>
+          <td>${escapeHtml(info.admissionEntrance || info.admissionMode)}</td>
+          <td>
+            <span class="dist-badge ${zone.cls}">${km.toFixed(1)} km • ${escapeHtml(zone.text)}</span>
+            <div class="col-links-row">
+              <a href="${escapeHtml(info.website)}" target="_blank" rel="noopener noreferrer" class="col-link-pill">${escapeHtml(t("websiteBtn"))}</a>
+              <a href="${escapeHtml(formatMapsUrl(info))}" target="_blank" rel="noopener noreferrer" class="col-link-pill">${escapeHtml(t("mapsBtn"))}</a>
             </div>
           </td>
         </tr>
@@ -969,539 +874,176 @@
   }
 
   function bindCourseEvents() {
-    const getActive = () => getCourseById(new URLSearchParams(window.location.search).get("id")) || getCourses()[0];
-    document.getElementById("saveShortlistBtn")?.addEventListener("click", () => toggleShortlist(getActive().id));
-    document.getElementById("addCompareCourseBtn")?.addEventListener("click", () => addToCompareCourse(getActive().id));
-    document.getElementById("printCourseBtn")?.addEventListener("click", () => window.print());
-    document.getElementById("courseEligCheckBtn")?.addEventListener("click", () => renderCourseEligibilityWidget(getActive()));
-    ["courseEligQual", "courseEligMarks", "courseEligCategory", "courseEligEntrance"].forEach((id) => {
-      document.getElementById(id)?.addEventListener("change", () => renderCourseEligibilityWidget(getActive()));
-    });
-    document.getElementById("courseGpsBtn")?.addEventListener("click", () => {
-      navigator.geolocation?.getCurrentPosition((pos) => {
-        state.origin = { lat: pos.coords.latitude, lng: pos.coords.longitude, labelEn: "Your GPS Location", labelTa: "உங்கள் GPS", isCustom: true };
-        writeJson(KEYS.ORIGIN, state.origin);
-        renderCourseCollegesTable(getActive());
-      }, () => alert(t("gpsError")));
-    });
-    document.getElementById("courseCitySelect")?.addEventListener("change", (e) => {
-      const d = getDistricts().find((x) => x.en === e.target.value);
-      if (d) {
-        state.origin = { lat: d.lat, lng: d.lng, labelEn: d.en, labelTa: d.ta, isCustom: true };
-        writeJson(KEYS.ORIGIN, state.origin);
-        renderCourseCollegesTable(getActive());
-      }
-    });
-  }
+    const params = new URLSearchParams(window.location.search);
+    const getActiveCourse = () => getCourseById(params.get("id")) || getCourses()[0];
 
-  // =========================================================================
-  // Page 4b: ALL COURSES DIRECTORY (courses.html)
-  // =========================================================================
-  function renderCoursesDirectory() {
-    const df = document.getElementById("coursesDeptFilter");
-    if (df && df.options.length <= 1) {
-      let html = `<option value="all">${state.lang === "ta" ? "அனைத்து 33 துறைகளும்" : "All 33 Departments"}</option>`;
-      getDepartments().forEach((d) => { html += `<option value="${esc(d.id)}">${d.icon} ${esc((d[state.lang] || d.en).name)}</option>`; });
-      df.innerHTML = html;
-    }
-    const q = ((document.getElementById("coursesSearchInput") || {}).value || "").trim().toLowerCase();
-    const lvl = (document.getElementById("coursesLevelFilter") || {}).value || "all";
-    const stream = (document.getElementById("coursesStreamFilter") || {}).value || "all";
-    const dept = (document.getElementById("coursesDeptFilter") || {}).value || "all";
-
-    let list = getCourses().filter((c) => {
-      if (lvl !== "all" && c.level !== lvl) return false;
-      if (dept !== "all" && c.department !== dept) return false;
-      if (stream !== "all") {
-        if (stream === "ug-done" && c.level !== "PG") return false;
-        if (stream === "12th-arts" && !(c.qualificationTags.includes("12th-comm-arts") || c.qualificationTags.includes("12th-any"))) return false;
-        if (stream !== "ug-done" && stream !== "12th-arts" && !c.qualificationTags.includes(stream) && !c.qualificationTags.includes("12th-any")) return false;
-      }
-      if (q && !(c.en.title + " " + c.ta.title + " " + c.en.shortCode + " " + c.en.overview).toLowerCase().includes(q)) return false;
-      return true;
-    });
-
-    const cnt = document.getElementById("coursesDirCount");
-    if (cnt) cnt.textContent = `${list.length} Courses`;
-    const grid = document.getElementById("coursesDirGrid");
-    if (grid) {
-      grid.innerHTML = list.length ? list.map(renderCourseMiniCard).join("") : `<p style="color:var(--ink-muted);">No courses match your filters.</p>`;
-      bindCourseCardButtons(grid);
-    }
-  }
-
-  function bindCoursesEvents() {
-    ["coursesLevelFilter", "coursesStreamFilter", "coursesDeptFilter"].forEach((id) => {
-      document.getElementById(id)?.addEventListener("change", renderCoursesDirectory);
-    });
-    document.getElementById("coursesSearchInput")?.addEventListener("input", renderCoursesDirectory);
-  }
-
-  // =========================================================================
-  // Page 6: COLLEGES DIRECTORY (colleges.html) & SINGLE PROFILE (college.html)
-  // =========================================================================
-  function renderCollegesDirectory() {
-    populateDistrictOptions(document.getElementById("colDistFilter"), "districtAll");
-    if (!state.colUrlApplied) {
-      state.colUrlApplied = true;
-      const params = new URLSearchParams(window.location.search);
-      const qDist = params.get("district");
-      const qType = params.get("type");
-      const qCourse = params.get("course");
-      if (qDist && document.getElementById("colDistFilter")) document.getElementById("colDistFilter").value = qDist;
-      if (qType && document.getElementById("colTypeFilter")) document.getElementById("colTypeFilter").value = qType;
-      if (qCourse) state.colCourseFilter = qCourse;
-    }
-
-    const dist = (document.getElementById("colDistFilter") || {}).value || "all";
-    const type = (document.getElementById("colTypeFilter") || {}).value || "all";
-    const fee = (document.getElementById("colFeeFilter") || {}).value || "all";
-    const ver = (document.getElementById("colVerFilter") || {}).value || "all";
-    const q = ((document.getElementById("colSearchInput") || {}).value || "").trim().toLowerCase();
-
-    let courseAllowedIds = null;
-    if (state.colCourseFilter && state.colCourseFilter !== "all") {
-      const targetC = getCourseById(state.colCourseFilter);
-      if (targetC) courseAllowedIds = new Set((targetC.en.colleges || []).map((x) => x.id));
-    }
-
-    let list = getCollegesList().filter((c) => {
-      if (courseAllowedIds && !courseAllowedIds.has(c.id)) return false;
-      if (dist !== "all" && c.district !== dist) return false;
-      if (type !== "all" && c.typeCategory !== type) return false;
-      if (fee !== "all" && c.feeBand !== fee) return false;
-      if (ver !== "all" && c.verifiedStatus !== ver) return false;
-      if (q && !(c.en.name + " " + c.ta.name + " " + c.district + " " + c.city).toLowerCase().includes(q)) return false;
-      return true;
-    });
-
-    const badge = document.getElementById("colCountPill");
-    if (badge) badge.textContent = `${list.length} Institutions`;
-
-    const grid = document.getElementById("collegesDirGrid");
-    if (grid) {
-      grid.innerHTML = list.map((col) => {
-        const m = col[state.lang] || col.en;
-        const isSav = state.savedColleges.includes(col.id);
-        return `
-          <article class="glass-card college-card">
-            <div>
-              <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-                <span class="${col.verifiedStatus === "Verified" ? "pill-verified" : "pill-warn"}">${col.verifiedStatus === "Verified" ? `✓ Verified (${esc(col.lastVerifiedDate || "2026-12")})` : "⚠ Needs Update"}</span>
-                <span class="pill-pg">${esc(m.type)}</span>
-              </div>
-              <h3 style="margin:0 0 4px; font-size:1.05rem; color:#FFFFFF;">${esc(m.name)}</h3>
-              <p style="margin:0 0 10px; font-size:0.81rem; color:var(--ink-muted);">Est. ${esc(col.establishedYear)} • ${esc(col.city)}, ${esc(col.district)}</p>
-              <div class="card-meta-box">
-                <div><strong>NAAC/NIRF Source:</strong> ${esc(m.naacOrNirfSource || m.naacOrNirf)}</div>
-                <div><strong>Affiliation Body:</strong> ${esc(m.affiliationBody || m.universityAffiliation)}</div>
-                <div><strong>Fee Tier:</strong> ${esc(m.feeRange)}</div>
-              </div>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <a href="college.html?id=${encodeURIComponent(col.id)}" class="btn-primary" style="flex:1; padding:9px 12px; font-size:0.82rem;">${esc(t("viewProfileBtn"))}</a>
-              <a href="${esc(col.officialWebsite || col.website)}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="padding:8px 10px; font-size:0.78rem;">Verify ↗</a>
-              <button type="button" class="btn-secondary cmp-col-btn" data-id="${esc(col.id)}" style="padding:8px 10px; font-size:0.78rem;">+ Compare</button>
-              <button type="button" class="btn-secondary sav-col-btn" data-id="${esc(col.id)}" style="padding:8px 10px; font-size:0.78rem;">${isSav ? "★" : "☆"}</button>
-            </div>
-          </article>
-        `;
-      }).join("");
-      grid.querySelectorAll(".cmp-col-btn").forEach((b) => b.addEventListener("click", () => addToCompareCollege(b.getAttribute("data-id"))));
-      grid.querySelectorAll(".sav-col-btn").forEach((b) => b.addEventListener("click", () => toggleSavedCollege(b.getAttribute("data-id"))));
-    }
-  }
-
-  function bindCollegesEvents() {
-    ["colDistFilter", "colTypeFilter", "colFeeFilter", "colVerFilter"].forEach((id) => {
-      document.getElementById(id)?.addEventListener("change", renderCollegesDirectory);
-    });
-    document.getElementById("colSearchInput")?.addEventListener("input", renderCollegesDirectory);
-  }
-
-  function renderSingleCollegeProfile() {
-    const cid = new URLSearchParams(window.location.search).get("id") || "iitMadras";
-    const col = getCollegeById(cid) || getCollegesList()[0];
-    if (!col) return;
-    pushHistory("college", col.id);
-
-    const m = col[state.lang] || col.en;
-    document.title = `${m.name} — CourseNest`;
-    document.getElementById("collegeCrumbName").textContent = m.name;
-    document.getElementById("colVerBadge").className = col.verifiedStatus === "Verified" ? "pill-verified" : "pill-warn";
-    document.getElementById("colVerBadge").textContent = col.verifiedStatus === "Verified" ? "✓ Verified Institutional Record" : "⚠ Needs Periodic Update";
-    document.getElementById("colTypeBadge").textContent = m.type;
-    document.getElementById("colProfileTitle").textContent = m.name;
-    document.getElementById("colProfileAddress").textContent = `Est. ${col.establishedYear} • ${m.address} (${col.district})`;
-
-    document.getElementById("colStandVal").textContent = m.naacOrNirfSource || m.naacOrNirf;
-    document.getElementById("colAffilVal").textContent = m.affiliationBody || m.universityAffiliation;
-    const lvEl = document.getElementById("colLastVerifiedVal");
-    if (lvEl) lvEl.textContent = col.lastVerifiedDate || "2026-12";
-    document.getElementById("colFeeVal").textContent = m.feeRange;
-    document.getElementById("colAdmVal").textContent = m.admissionEntrance;
-    document.getElementById("colHostelVal").textContent = col.hostel ? "Available (Men & Women)" : "Day Scholar Campus";
-    document.getElementById("colFacilitiesVal").textContent = m.facilities;
-
-    document.getElementById("colOfficialWebsiteBtn").href = col.officialWebsite || col.website;
-    document.getElementById("colMapsBtn").href = mapsUrl(m);
-
-    const isSav = state.savedColleges.includes(col.id);
-    document.getElementById("colSaveBtn").textContent = isSav ? t("savedCollegeBtn") : t("saveCollegeBtn");
-
-    const offered = getCourses().filter((c) => (c.en.colleges || []).some((x) => x.id === col.id));
-    document.getElementById("colCoursesOfferedGrid").innerHTML = offered.length
-      ? offered.map(renderCourseMiniCard).join("")
-      : `<p style="color:var(--ink-muted);">Browse all 33 departments for affiliated degree rules at this university.</p>`;
-    bindCourseCardButtons(document.getElementById("colCoursesOfferedGrid"));
-  }
-
-  function bindCollegeProfileEvents() {
-    const cid = () => new URLSearchParams(window.location.search).get("id") || "iitMadras";
-    document.getElementById("colSaveBtn")?.addEventListener("click", () => toggleSavedCollege(cid()));
-    document.getElementById("colCompareBtn")?.addEventListener("click", () => addToCompareCollege(cid()));
-
-    const modal = document.getElementById("reportModalBackdrop");
-    document.getElementById("openReportModalBtn")?.addEventListener("click", () => modal?.classList.add("open"));
-    document.getElementById("closeReportModalBtn")?.addEventListener("click", () => modal?.classList.remove("open"));
-    document.getElementById("reportForm")?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const field = document.getElementById("reportFieldSelect").value;
-      const details = document.getElementById("reportDetailsInput").value.trim();
-      if (!details) return;
-      state.admin.reports = [{ id: Date.now(), collegeId: cid(), field, details, status: "Open", date: new Date().toLocaleDateString() }, ...(state.admin.reports || [])];
-      writeJson(KEYS.ADMIN, state.admin);
-      modal.classList.remove("open");
-      document.getElementById("reportDetailsInput").value = "";
-      alert("Thank you! Verification report logged in Admin Console (Dashboard).");
-    });
-  }
-
-  // =========================================================================
-  // Page 7: COMPARE & CONFUSION SOLVER (compare.html)
-  // =========================================================================
-  function renderCompareHub() {
-    const courses = getCourses();
-    const colleges = getCollegesList();
-
-    for (let i = 0; i < 4; i++) {
-      const selC = document.getElementById(`cmpCourseSel${i}`);
-      if (selC) {
-        const activeId = state.compareCourses[i] || "";
-        selC.innerHTML = `<option value="">-- Select Course ${i + 1} --</option>` +
-          courses.map((c) => `<option value="${esc(c.id)}" ${c.id === activeId ? "selected" : ""}>[${c.level}] ${esc((c[state.lang] || c.en).title)}</option>`).join("");
-      }
-      const selCol = document.getElementById(`cmpColSel${i}`);
-      if (selCol) {
-        const activeId = state.compareColleges[i] || "";
-        selCol.innerHTML = `<option value="">-- Select College ${i + 1} --</option>` +
-          colleges.map((c) => `<option value="${esc(c.id)}" ${c.id === activeId ? "selected" : ""}>${esc((c[state.lang] || c.en).name)}</option>`).join("");
-      }
-    }
-    drawComparisonTables();
-
-    const confGrid = document.getElementById("confusionSolverGrid");
-    if (confGrid) {
-      confGrid.innerHTML = (window.COURSENEST_CONFUSIONS || []).map((item) => {
-        const m = item[state.lang] || item.en;
-        const split = (s) => String(s).split("|");
-        const [d1, d2] = split(m.diffCore);
-        const [e1, e2] = split(m.eligDiff);
-        const [c1, c2] = split(m.careerFit);
-        return `
-          <article class="glass-card" style="padding:20px;">
-            <h3 style="margin:0 0 12px; color:#FDE68A;">⚡ ${esc(m.title)}</h3>
-            <div class="table-scroll">
-              <table class="data-table">
-                <thead><tr><th>Factor</th><th>${esc(m.leftName)}</th><th>${esc(m.rightName)}</th></tr></thead>
-                <tbody>
-                  <tr><td><strong>Focus</strong></td><td>${esc(d1)}</td><td>${esc(d2)}</td></tr>
-                  <tr><td><strong>Eligibility</strong></td><td>${esc(e1)}</td><td>${esc(e2)}</td></tr>
-                  <tr><td><strong>Best Fit For</strong></td><td>${esc(c1)}</td><td>${esc(c2)}</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </article>
-        `;
-      }).join("");
-    }
-  }
-
-  function drawComparisonTables() {
-    const activeC = state.compareCourses.map(getCourseById).filter(Boolean);
-    const cHead = document.getElementById("cmpCourseHead");
-    const cBody = document.getElementById("cmpCourseBody");
-    if (cHead && cBody) {
-      cHead.innerHTML = `<th>Criteria</th>` + activeC.map((c) => `<th>${esc((c[state.lang] || c.en).title)}</th>`).join("");
-      const rows = [
-        ["Level & Duration", (m, c) => `${c.level} • ${m.duration}`],
-        ["Eligibility", (m) => m.eligibility],
-        ["Est. Annual Fee", (m) => m.feeEstimate],
-        ["Core Skills", (m) => (m.skills || []).join(", ")],
-        ["Career Roles", (m) => (m.careerRoles || []).join(", ")],
-        ["Est. Entry Salary (Not Guaranteed)", (m) => `${m.salaryRange} (Not Guaranteed)`],
-        ["Higher Studies", (m) => m.higherStudies]
-      ];
-      cBody.innerHTML = rows.map(([lbl, fn]) => `<tr><td><strong>${lbl}</strong></td>${activeC.map((c) => `<td>${esc(fn(c[state.lang] || c.en, c))}</td>`).join("")}</tr>`).join("");
-    }
-
-    const activeCols = state.compareColleges.map(getCollegeById).filter(Boolean);
-    const colHead = document.getElementById("cmpColHead");
-    const colBody = document.getElementById("cmpColBody");
-    if (colHead && colBody) {
-      colHead.innerHTML = `<th>Metric</th>` + activeCols.map((c) => `<th>${esc((c[state.lang] || c.en).name)}</th>`).join("");
-      const cRows = [
-        ["Ownership & Est.", (m, c) => `${m.type} (Est. ${c.establishedYear})`],
-        ["District & City", (m, c) => `${c.city}, ${c.district}`],
-        ["Affiliation", (m) => m.universityAffiliation],
-        ["NAAC / NIRF", (m) => m.naacOrNirf],
-        ["Annual Fee Range", (m) => m.feeRange],
-        ["Hostel & Campus", (m, c) => `${c.hostel ? "Hostel Available" : "Day Campus"} • ${m.facilities}`]
-      ];
-      colBody.innerHTML = cRows.map(([lbl, fn]) => `<tr><td><strong>${lbl}</strong></td>${activeCols.map((c) => `<td>${esc(fn(c[state.lang] || c.en, c))}</td>`).join("")}</tr>`).join("");
-    }
-  }
-
-  function bindCompareEvents() {
-    for (let i = 0; i < 4; i++) {
-      document.getElementById(`cmpCourseSel${i}`)?.addEventListener("change", () => {
-        state.compareCourses = [0, 1, 2, 3].map((idx) => document.getElementById(`cmpCourseSel${idx}`)?.value).filter(Boolean);
-        writeJson(KEYS.COMPARE_COURSES, state.compareCourses);
-        drawComparisonTables();
-      });
-      document.getElementById(`cmpColSel${i}`)?.addEventListener("change", () => {
-        state.compareColleges = [0, 1, 2, 3].map((idx) => document.getElementById(`cmpColSel${idx}`)?.value).filter(Boolean);
-        writeJson(KEYS.COMPARE_COLLEGES, state.compareColleges);
-        drawComparisonTables();
+    const saveBtn = document.getElementById("saveShortlistBtn");
+    if (saveBtn) {
+      saveBtn.addEventListener("click", () => {
+        const c = getActiveCourse();
+        if (c) toggleShortlist(c.id);
       });
     }
-    document.getElementById("saveComparisonBtn")?.addEventListener("click", () => {
-      const titles = state.compareCourses.map((id) => (getCourseById(id)?.en.shortCode || id)).join(" vs ");
-      state.savedComparisons = [{ title: titles, courses: [...state.compareCourses], ts: new Date().toLocaleDateString() }, ...state.savedComparisons].slice(0, 6);
-      writeJson(KEYS.SAVED_COMPARISONS, state.savedComparisons);
-      alert("Saved comparison to your Dashboard!");
-    });
-  }
 
-  // =========================================================================
-  // Page 8: SCHOLARSHIPS & STUDENT BUDGET PLANNER (scholarships.html)
-  // =========================================================================
-  function renderScholarshipsPage() {
-    const cat = (document.getElementById("schCatFilter") || {}).value || "all";
-    const list = (window.COURSENEST_SCHOLARSHIPS || []).filter((s) => cat === "all" || s.category === cat);
-    const grid = document.getElementById("scholarshipsGrid");
-    if (grid) {
-      grid.innerHTML = list.map((s) => {
-        const m = s[state.lang] || s.en;
-        return `
-          <article class="glass-card" style="padding:20px; display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
-            <div>
-              <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:8px;">
-                <span class="${s.category === "state" ? "pill-ug" : "pill-pg"}">${s.category === "state" ? "Tamil Nadu Govt" : "National Scheme"}</span>
-                <span class="pill-tag">${esc(s.group)}</span>
-              </div>
-              <h3 style="margin:0 0 6px; color:#FFFFFF;">${esc(m.name)}</h3>
-              <strong style="display:block; color:var(--accent-emerald); margin-bottom:8px;">${esc(m.amount)}</strong>
-              <p style="margin:0 0 6px; font-size:0.86rem; color:var(--ink-secondary);">${esc(m.elig)}</p>
-              <small style="color:var(--ink-muted);">Docs: ${esc(m.docs)}</small>
-            </div>
-            <a href="${esc(s.portal)}" target="_blank" rel="noopener noreferrer" class="col-link-pill">Official Portal ↗</a>
-          </article>
-        `;
-      }).join("");
-    }
+    const printBtn = document.getElementById("printCourseBtn");
+    if (printBtn) printBtn.addEventListener("click", () => window.print());
 
-    const sel = document.getElementById("budgetPresetSelect");
-    if (sel && sel.options.length === 0) {
-      sel.innerHTML = (window.COURSENEST_BUDGET_PRESETS || []).map((p) => `<option value="${esc(p.id)}">${esc(state.lang === "ta" ? p.labelTa : p.labelEn)}</option>`).join("");
-    }
-    computeBudget();
-  }
-
-  function computeBudget() {
-    const presetId = (document.getElementById("budgetPresetSelect") || {}).value || "govt-engg";
-    const preset = (window.COURSENEST_BUDGET_PRESETS || []).find((x) => x.id === presetId) || { tuition: 50000, years: 4 };
-    const years = Number((document.getElementById("budgetYearsInput") || {}).value || preset.years);
-    const useHostel = document.getElementById("chkHostel")?.checked;
-    const useMess = document.getElementById("chkMess")?.checked;
-    const useTransport = document.getElementById("chkTransport")?.checked;
-    const useBooks = document.getElementById("chkBooks")?.checked;
-    const useMisc = document.getElementById("chkMisc")?.checked;
-
-    const tuition = Number(document.getElementById("budgetTuitionInput")?.value || preset.tuition);
-    const hostel = useHostel ? Number(document.getElementById("budgetHostelInput")?.value || 42000) : 0;
-    const mess = useMess ? Number(document.getElementById("budgetMessInput")?.value || 48000) : 0;
-    const transport = useTransport ? Number(document.getElementById("budgetTransportInput")?.value || 15000) : 0;
-    const books = useBooks ? Number(document.getElementById("budgetBooksInput")?.value || 9000) : 0;
-    const misc = useMisc ? Number(document.getElementById("budgetMiscInput")?.value || 10000) : 0;
-
-    const annual = tuition + hostel + mess + transport + books + misc;
-    const total = annual * years;
-    document.getElementById("budgetAnnualOut").textContent = `₹${annual.toLocaleString("en-IN")}`;
-    document.getElementById("budgetDegreeOut").textContent = `₹${total.toLocaleString("en-IN")} (${years} yrs)`;
-  }
-
-  function bindScholarshipEvents() {
-    document.getElementById("schCatFilter")?.addEventListener("change", renderScholarshipsPage);
-    document.getElementById("budgetPresetSelect")?.addEventListener("change", (e) => {
-      const p = (window.COURSENEST_BUDGET_PRESETS || []).find((x) => x.id === e.target.value);
-      if (p) {
-        document.getElementById("budgetTuitionInput").value = p.tuition;
-        document.getElementById("budgetYearsInput").value = p.years;
-      }
-      computeBudget();
-    });
-    ["budgetTuitionInput", "budgetYearsInput", "budgetHostelInput", "budgetMessInput", "budgetTransportInput", "budgetBooksInput", "budgetMiscInput", "chkHostel", "chkMess", "chkTransport", "chkBooks", "chkMisc"].forEach((id) => {
-      document.getElementById(id)?.addEventListener("input", computeBudget);
-      document.getElementById(id)?.addEventListener("change", computeBudget);
-    });
-  }
-
-  // =========================================================================
-  // Page 9: 2027 ADMISSIONS CALENDAR & EXAM GUIDE (admissions.html)
-  // =========================================================================
-  function getAdmissionsList() {
-    const base = window.COURSENEST_ADMISSIONS || [];
-    const ovMap = (state.admin && state.admin.admissionOverrides) || {};
-    return base.map((item) => {
-      const ov = ovMap[item.id];
-      if (!ov) return item;
-      return {
-        ...item,
-        en: {
-          ...item.en,
-          scheduleBadge: ov.hasCustom ? "Updated in Admin Console (Local Demo)" : item.en.scheduleBadge,
-          appOpen: ov.appOpen || item.en.appOpen,
-          lastDate: ov.lastDate || item.en.lastDate,
-          examDate: ov.examDate || item.en.examDate,
-          counseling: ov.counseling || item.en.counseling,
-          allotment: ov.counseling || item.en.allotment
-        },
-        ta: {
-          ...item.ta,
-          scheduleBadge: ov.hasCustom ? "நிர்வாகப் பலகையில் புதுப்பிக்கப்பட்டது (Demo)" : item.ta.scheduleBadge,
-          appOpen: ov.appOpen || item.ta.appOpen,
-          lastDate: ov.lastDate || item.ta.lastDate,
-          examDate: ov.examDate || item.ta.examDate,
-          counseling: ov.counseling || item.ta.counseling,
-          allotment: ov.counseling || item.ta.allotment
+    const gpsBtn = document.getElementById("courseGpsBtn");
+    if (gpsBtn) {
+      gpsBtn.addEventListener("click", () => {
+        if (!navigator.geolocation) {
+          alert(t("gpsError"));
+          return;
         }
-      };
-    });
-  }
-
-  function renderAdmissionsPage() {
-    const list = getAdmissionsList();
-    document.getElementById("admissionsTableBody").innerHTML = list.map((a) => {
-      const m = a[state.lang] || a.en;
-      const isNotAnnounced = String(m.scheduleBadge).includes("Not Announced") || String(m.scheduleBadge).includes("அறிவிக்கப்படவில்லை");
-      return `
-        <tr>
-          <td><strong style="color:#FFFFFF;">${esc(m.exam)}</strong><br/><small style="color:var(--ink-muted);">${esc(m.authority || "")}</small><br/><span class="pill-ug" style="margin-top:4px;">${esc(m.level)}</span></td>
-          <td><span class="${isNotAnnounced ? "pill-warn" : "pill-verified"}">${esc(m.scheduleBadge)}</span></td>
-          <td><span class="${String(m.appOpen).includes("Not Announced") ? "pill-tag" : ""}">${esc(m.appOpen)}</span></td>
-          <td><span class="${String(m.lastDate).includes("Not Announced") ? "pill-tag" : ""}">${esc(m.lastDate)}</span></td>
-          <td>${esc(m.examDate)}</td>
-          <td>
-            <div><strong>Rank List:</strong> ${esc(m.rankList || m.counseling)}</div>
-            <div><strong>Counselling &amp; Allotment:</strong> ${esc(m.counseling)}</div>
-            <a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer" class="col-link-pill" style="margin-top:6px;">${esc(t("websiteBtn"))}</a>
-          </td>
-        </tr>
-      `;
-    }).join("");
-
-    document.getElementById("examGuidesGrid").innerHTML = list.map((a) => {
-      const m = a[state.lang] || a.en;
-      return `
-        <article class="glass-card" style="padding:20px;">
-          <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-            <span class="pill-pg">${esc(m.level)}</span>
-            <span class="pill-warn">${esc(m.scheduleBadge)}</span>
-          </div>
-          <h3 style="margin:8px 0; color:#FFFFFF;">${esc(m.exam)}</h3>
-          <p style="margin:0 0 8px; font-size:0.86rem; color:var(--ink-secondary);"><strong>Eligibility:</strong> ${esc(m.elig)}</p>
-          <p style="margin:0 0 10px; font-size:0.85rem; color:var(--ink-muted);"><strong>Steps:</strong> ${esc(m.steps)}</p>
-          <a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer" class="col-link-pill">${esc(t("websiteBtn"))}</a>
-        </article>
-      `;
-    }).join("");
-  }
-
-  // =========================================================================
-  // Page 10: NEARBY COLLEGES & 38-DISTRICT SVG MAP (nearby.html)
-  // =========================================================================
-  function renderNearbyMapAndList() {
-    populateDistrictOptions(document.getElementById("nearbyDistrictSelect"), "distAny");
-    const df = document.getElementById("nearbyDeptFilter");
-    if (df && df.options.length <= 1) {
-      let html = `<option value="all">All 33 Departments</option>`;
-      getDepartments().forEach((d) => html += `<option value="${esc(d.id)}">${d.icon} ${esc((d[state.lang] || d.en).name)}</option>`);
-      df.innerHTML = html;
-    }
-
-    // Draw interactive 38-district nodes on SVG map
-    const mapLayer = document.getElementById("tnDistrictNodesLayer");
-    if (mapLayer) {
-      mapLayer.innerHTML = getDistricts().map((d) => `
-        <g class="tn-district-node" data-dist="${esc(d.en)}">
-          <circle cx="${d.mx}" cy="${d.my}" r="4.2" fill="${state.origin.labelEn === d.en ? "#F59E0B" : "#38BDF8"}" stroke="#050711" stroke-width="1" />
-          <title>${esc(d.en)} (${esc(d.ta)})</title>
-        </g>
-      `).join("");
-      mapLayer.querySelectorAll(".tn-district-node").forEach((g) => {
-        g.addEventListener("click", () => {
-          const d = getDistricts().find((x) => x.en === g.getAttribute("data-dist"));
-          if (d) {
-            state.origin = { lat: d.lat, lng: d.lng, labelEn: d.en, labelTa: d.ta, isCustom: true };
-            writeJson(KEYS.ORIGIN, state.origin);
-            renderNearbyMapAndList();
-          }
-        });
+        gpsBtn.textContent = t("gpsLocating");
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            gpsBtn.textContent = t("gpsBtn");
+            saveOrigin({
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              labelEn: "Your GPS Location",
+              labelTa: "உங்கள் GPS இருப்பிடம்",
+              isCustom: true
+            });
+            renderCourseColleges(getActiveCourse());
+          },
+          () => {
+            gpsBtn.textContent = t("gpsBtn");
+            alert(t("gpsError"));
+          },
+          { timeout: 8000 }
+        );
       });
     }
 
-    document.getElementById("nearbyActiveOrigin").textContent = originText();
-    document.getElementById("nearbyRadiusValue").textContent = `${state.nearbyRadius} km`;
+    const citySel = document.getElementById("courseCitySelect");
+    if (citySel) {
+      citySel.addEventListener("change", () => {
+        const d = getDistricts().find((x) => x.en === citySel.value);
+        if (d) {
+          saveOrigin({ lat: d.lat, lng: d.lng, labelEn: d.en, labelTa: d.ta, isCustom: true });
+          renderCourseColleges(getActiveCourse());
+        }
+      });
+    }
 
-    // Index courses per college
-    const colCourses = {};
+    const radSel = document.getElementById("courseRadiusSelect");
+    if (radSel) {
+      radSel.addEventListener("change", () => {
+        state.courseRadius = radSel.value;
+        renderCourseColleges(getActiveCourse());
+      });
+    }
+  }
+
+  // =========================================================================
+  // Nearby Radar Page Renderer
+  // =========================================================================
+  function renderNearbyPage() {
+    populateDistrictSelect(document.getElementById("nearbyDistrictSelect"), "selectCityPlaceholder");
+    const deptFilter = document.getElementById("nearbyDeptFilter");
+    if (deptFilter) {
+      const prev = state.nearbyDept || "all";
+      let html = `<option value="all">${escapeHtml(t("deptAll"))}</option>`;
+      getDepartments().forEach((d) => {
+        const meta = d[state.lang] || d.en;
+        const vis = getDeptVisual(d);
+        html += `<option value="${escapeHtml(d.id)}">${vis.icon} ${escapeHtml(meta.name)}</option>`;
+      });
+      deptFilter.innerHTML = html;
+      deptFilter.value = prev;
+    }
+    renderNearbyResults();
+  }
+
+  function renderNearbyResults() {
+    document.getElementById("nearbyActiveOrigin").textContent = originLabel();
+    const radValEl = document.getElementById("nearbyRadiusValue");
+    if (radValEl) {
+      radValEl.textContent = state.nearbyAllTn ? t("sliderAllTn") : `${state.nearbyRadius} km`;
+    }
+
+    // Index courses per college ID
+    const collegeCourses = {};
     getCourses().forEach((c) => {
-      (c.en.colleges || []).forEach((colRef) => {
-        if (!colCourses[colRef.id]) colCourses[colRef.id] = [];
-        colCourses[colRef.id].push(c);
+      getCourseColleges(c, "en").forEach((colRef) => {
+        const id = colRef.id;
+        if (!collegeCourses[id]) collegeCourses[id] = [];
+        collegeCourses[id].push(c);
       });
     });
 
-    const list = getCollegesList().map((c) => {
-      const m = c[state.lang] || c.en;
-      const km = haversineKm(state.origin.lat, state.origin.lng, c.lat, c.lng);
-      let courses = colCourses[c.id] || [];
-      if (state.nearbyLevel !== "all") courses = courses.filter((x) => x.level === state.nearbyLevel);
-      if (state.nearbyDept !== "all") courses = courses.filter((x) => x.department === state.nearbyDept);
-      return { col: c, m, km, courses };
-    }).filter((x) => x.km <= state.nearbyRadius && ((state.nearbyLevel === "all" && state.nearbyDept === "all") || x.courses.length > 0))
-      .sort((a, b) => a.km - b.km);
+    const maxKm = state.nearbyAllTn ? Infinity : state.nearbyRadius;
 
-    document.getElementById("nearbyCountPill").textContent = `${list.length} Institutions Within ${state.nearbyRadius} km`;
-    document.getElementById("nearbyCollegesGrid").innerHTML = list.map(({ col, m, km, courses }) => {
-      const z = zoneBadge(km);
+    const list = getCollegesList().map((colObj) => {
+      const locMeta = colObj[state.lang] || colObj.en || {};
+      const info = {
+        id: colObj.id,
+        lat: colObj.lat,
+        lng: colObj.lng,
+        district: colObj.district,
+        city: colObj.city,
+        website: colObj.website,
+        ...locMeta
+      };
+      const km = haversineKm(state.origin.lat, state.origin.lng, info.lat, info.lng);
+      let courses = collegeCourses[colObj.id] || [];
+      if (state.nearbyLevel !== "all") {
+        courses = courses.filter((c) => c.level === state.nearbyLevel);
+      }
+      if (state.nearbyDept !== "all") {
+        courses = courses.filter((c) => c.department === state.nearbyDept);
+      }
+      return { info, km, courses };
+    }).filter((item) => {
+      if (item.km > maxKm) return false;
+      if ((state.nearbyLevel !== "all" || state.nearbyDept !== "all") && item.courses.length === 0) {
+        return false;
+      }
+      return true;
+    }).sort((a, b) => a.km - b.km);
+
+    document.getElementById("nearbyCountPill").textContent = `${list.length} ${t("nearbyFoundLabel")}`;
+
+    const grid = document.getElementById("nearbyCollegesGrid");
+    const empty = document.getElementById("nearbyEmpty");
+    if (list.length === 0) {
+      grid.innerHTML = "";
+      empty.style.display = "block";
+      return;
+    }
+    empty.style.display = "none";
+
+    grid.innerHTML = list.map(({ info, km, courses }) => {
+      const zone = getZoneInfo(km);
       return `
-        <article class="glass-card college-card">
+        <article class="glass-card nearby-college-card">
           <div>
-            <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:8px;">
-              <span class="dist-badge ${z.cls}">${km.toFixed(1)} km • ${esc(z.text)}</span>
-              <span class="pill-pg">${esc(m.naacOrNirf)}</span>
+            <div style="display:flex; justify-content:space-between; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px;">
+              <span class="dist-badge ${zone.cls}">${km.toFixed(1)} km • ${escapeHtml(zone.text)}</span>
+              <span class="pill-pg">${escapeHtml(info.naacOrNirf)}</span>
             </div>
-            <h3 style="margin:0 0 4px; color:#FFFFFF;"><a href="college.html?id=${encodeURIComponent(col.id)}" style="text-decoration:underline;">${esc(m.name)}</a></h3>
-            <p style="margin:0 0 8px; font-size:0.81rem; color:var(--ink-muted);">${esc(col.city)}, ${esc(col.district)} • ${esc(m.type)}</p>
-            <div class="subject-chips">
-              ${courses.slice(0, 4).map((c) => `<a href="course.html?id=${encodeURIComponent(c.id)}" class="subject-chip">${c.level}: ${esc(c.en.shortCode)}</a>`).join("")}
+            <h3 style="margin:0 0 4px; font-size:1.05rem; color:#FFFFFF;">${escapeHtml(info.name)}</h3>
+            <p style="margin:0 0 6px; font-size:0.81rem; color:var(--ink-muted);">
+              ${escapeHtml(t("colEstLabel"))} ${escapeHtml(info.establishedYear || "")} • ${escapeHtml(info.city)}, ${escapeHtml(info.district)} • ${escapeHtml(info.type)}
+            </p>
+            <p style="margin:0 0 8px; font-size:0.79rem; color:var(--ink-secondary);">
+              ${escapeHtml(info.universityAffiliation || info.affiliation)} — ${escapeHtml(info.notableFor || "")}
+            </p>
+            <div>
+              <small style="font-weight:700; color:var(--accent-primary);">${escapeHtml(t("nearbyCoursesOffered"))}</small>
+              <div class="nearby-course-links">
+                ${courses.slice(0, 5).map((c) => {
+                  const cm = c[state.lang] || c.en;
+                  return `<a href="course.html?id=${encodeURIComponent(c.id)}" class="nearby-course-chip">${c.level}: ${escapeHtml(cm.shortCode)}</a>`;
+                }).join("")}
+              </div>
             </div>
           </div>
-          <div style="display:flex; gap:8px; margin-top:8px;">
-            <a href="college.html?id=${encodeURIComponent(col.id)}" class="col-link-pill">Profile</a>
-            <a href="${esc(mapsUrl(m))}" target="_blank" rel="noopener noreferrer" class="col-link-pill">Google Maps ↗</a>
+          <div class="col-links-row" style="padding-top:10px; border-top:1px solid var(--surface-border);">
+            <a href="${escapeHtml(info.website)}" target="_blank" rel="noopener noreferrer" class="col-link-pill">${escapeHtml(t("websiteBtn"))}</a>
+            <a href="${escapeHtml(formatMapsUrl(info))}" target="_blank" rel="noopener noreferrer" class="col-link-pill">${escapeHtml(t("mapsBtn"))}</a>
           </div>
         </article>
       `;
@@ -1509,271 +1051,99 @@
   }
 
   function bindNearbyEvents() {
-    document.getElementById("nearbyGpsBtn")?.addEventListener("click", () => {
-      navigator.geolocation?.getCurrentPosition((pos) => {
-        state.origin = { lat: pos.coords.latitude, lng: pos.coords.longitude, labelEn: "Your GPS Location", labelTa: "உங்கள் GPS", isCustom: true };
-        writeJson(KEYS.ORIGIN, state.origin);
-        renderNearbyMapAndList();
-      }, () => alert(t("gpsError")));
-    });
-    document.getElementById("nearbyDistrictSelect")?.addEventListener("change", (e) => {
-      const d = getDistricts().find((x) => x.en === e.target.value);
-      if (d) {
-        state.origin = { lat: d.lat, lng: d.lng, labelEn: d.en, labelTa: d.ta, isCustom: true };
-        writeJson(KEYS.ORIGIN, state.origin);
-        renderNearbyMapAndList();
-      }
-    });
-    document.getElementById("nearbyRadiusSlider")?.addEventListener("input", (e) => { state.nearbyRadius = Number(e.target.value); renderNearbyMapAndList(); });
-    document.getElementById("nearbyLevelFilter")?.addEventListener("change", (e) => { state.nearbyLevel = e.target.value; renderNearbyMapAndList(); });
-    document.getElementById("nearbyDeptFilter")?.addEventListener("change", (e) => { state.nearbyDept = e.target.value; renderNearbyMapAndList(); });
-  }
-
-  // =========================================================================
-  // Page 11: LEARNING DASHBOARD, FAQ & ADMIN VERIFICATION CONSOLE
-  // =========================================================================
-  function renderDashboardPage() {
-    // Student Tab: Saved Courses
-    const scEl = document.getElementById("dashSavedCourses");
-    if (scEl) {
-      const list = state.shortlist.map(getCourseById).filter(Boolean);
-      scEl.innerHTML = list.length ? list.map(renderCourseMiniCard).join("") : `<p style="color:var(--ink-muted);">${esc(t("shortlistEmpty"))}</p>`;
-      bindCourseCardButtons(scEl);
-    }
-
-    // Saved Colleges
-    const colEl = document.getElementById("dashSavedColleges");
-    if (colEl) {
-      const list = state.savedColleges.map(getCollegeById).filter(Boolean);
-      colEl.innerHTML = list.length ? list.map((c) => {
-        const m = c[state.lang] || c.en;
-        return `<div class="glass-card" style="padding:14px;"><strong>${esc(m.name)}</strong><div style="font-size:0.8rem; color:var(--ink-muted); margin:4px 0 8px;">${esc(c.city)}, ${esc(c.district)}</div><a href="college.html?id=${encodeURIComponent(c.id)}" class="col-link-pill">Open Profile →</a></div>`;
-      }).join("") : `<p style="color:var(--ink-muted);">No colleges saved yet.</p>`;
-    }
-
-    // Smart Personalized Recommendations
-    const recEl = document.getElementById("dashSmartRecs");
-    if (recEl) {
-      const favDepts = new Set(state.shortlist.map((id) => getCourseById(id)?.department).filter(Boolean));
-      const recs = favDepts.size > 0
-        ? getCourses().filter((c) => favDepts.has(c.department) && !state.shortlist.includes(c.id)).slice(0, 3)
-        : getCourses().filter((c) => c.hiddenCourse).slice(0, 3);
-      recEl.innerHTML = recs.map(renderCourseMiniCard).join("");
-      bindCourseCardButtons(recEl);
-    }
-
-    // History & Saved Comparisons
-    const histEl = document.getElementById("dashHistory");
-    if (histEl) {
-      histEl.innerHTML = state.history.length ? state.history.map((h) => {
-        const name = h.type === "course" ? getCourseById(h.id)?.en.title : getCollegeById(h.id)?.en.name;
-        const href = h.type === "course" ? `course.html?id=${encodeURIComponent(h.id)}` : `college.html?id=${encodeURIComponent(h.id)}`;
-        return name ? `<a href="${href}" class="subject-chip">${h.type === "course" ? "📘" : "🏛️"} ${esc(name)}</a>` : "";
-      }).join("") : `<span style="color:var(--ink-muted);">Visit any course or college dossier to track history here.</span>`;
-    }
-
-    // FAQs
-    renderFaqList("");
-
-    // Admin Console: 2027 Admission Date Editor + Verification Table + Reports
-    const admExamSel = document.getElementById("admExamId");
-    if (admExamSel && admExamSel.options.length === 0) {
-      admExamSel.innerHTML = getAdmissionsList().map((a) => `<option value="${esc(a.id)}">${esc(a.en.exam)}</option>`).join("");
-    }
-
-    const admBody = document.getElementById("adminCollegesBody");
-    if (admBody) {
-      admBody.innerHTML = getCollegesList().slice(0, 20).map((col) => `
-        <tr>
-          <td><strong>${esc(col.en.name)}</strong><br/><small style="color:var(--ink-muted);">Checked: ${esc(col.lastChecked || "December 2026")}</small></td>
-          <td>${esc(col.district)}<br/><span class="pill-tag">${esc(col.institutionType || col.typeCategory)}</span></td>
-          <td><a href="${esc(col.officialWebsite || col.website)}" target="_blank" rel="noopener noreferrer" class="col-link-pill">Verify Site ↗</a></td>
-          <td><span class="${col.verifiedStatus === "Verified" ? "pill-verified" : "pill-warn"}">${esc(col.verifiedStatus)}</span></td>
-          <td><button type="button" class="btn-secondary toggle-ver-btn" data-id="${esc(col.id)}" style="padding:5px 10px; font-size:0.75rem;">Toggle Status</button></td>
-        </tr>
-      `).join("");
-      admBody.querySelectorAll(".toggle-ver-btn").forEach((b) => {
-        b.addEventListener("click", () => {
-          const cid = b.getAttribute("data-id");
-          const cur = getCollegeById(cid)?.verifiedStatus || "Verified";
-          state.admin.verifiedOverrides[cid] = cur === "Verified" ? "Pending 2027 Prospectus Update" : "Verified";
-          writeJson(KEYS.ADMIN, state.admin);
-          renderDashboardPage();
-        });
+    const gpsBtn = document.getElementById("nearbyGpsBtn");
+    if (gpsBtn) {
+      gpsBtn.addEventListener("click", () => {
+        if (!navigator.geolocation) {
+          alert(t("gpsError"));
+          return;
+        }
+        gpsBtn.textContent = t("gpsLocating");
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            gpsBtn.textContent = t("gpsBtn");
+            saveOrigin({
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              labelEn: "Your GPS Location",
+              labelTa: "உங்கள் GPS இருப்பிடம்",
+              isCustom: true
+            });
+            renderNearbyResults();
+          },
+          () => {
+            gpsBtn.textContent = t("gpsBtn");
+            alert(t("gpsError"));
+          },
+          { timeout: 8000 }
+        );
       });
     }
 
-    const repList = document.getElementById("adminReportsList");
-    if (repList) {
-      const reps = state.admin.reports || [];
-      repList.innerHTML = reps.length ? reps.map((r) => `
-        <div class="drawer-item">
-          <strong>${esc(getCollegeById(r.collegeId)?.en.name || r.collegeId)}</strong> · <span class="pill-warn">${esc(r.field)}</span>
-          <p style="margin:6px 0; font-size:0.85rem;">${esc(r.details)}</p>
-          <small style="color:var(--ink-muted);">Reported ${esc(r.date)} • Status: ${esc(r.status)}</small>
-        </div>
-      `).join("") : `<p style="color:var(--ink-muted);">No open user verification reports. Submit one from any college profile page.</p>`;
+    const distSel = document.getElementById("nearbyDistrictSelect");
+    if (distSel) {
+      distSel.addEventListener("change", () => {
+        const d = getDistricts().find((x) => x.en === distSel.value);
+        if (d) {
+          saveOrigin({ lat: d.lat, lng: d.lng, labelEn: d.en, labelTa: d.ta, isCustom: true });
+          renderNearbyResults();
+        }
+      });
     }
-  }
 
-  function renderFaqList(q) {
-    const box = document.getElementById("faqAccordion");
-    if (!box) return;
-    const ql = q.trim().toLowerCase();
-    const list = (window.COURSENEST_FAQS || []).filter((f) =>
-      !ql || (f.qEn + " " + f.aEn + " " + f.qTa + " " + f.aTa).toLowerCase().includes(ql)
-    );
-    box.innerHTML = list.map((f, idx) => `
-      <div class="faq-item ${idx === 0 ? "open" : ""}">
-        <button type="button" class="faq-trigger">
-          <span>${esc(state.lang === "ta" ? f.qTa : f.qEn)}</span>
-          <span>▾</span>
-        </button>
-        <div class="faq-answer">${esc(state.lang === "ta" ? f.aTa : f.aEn)}</div>
-      </div>
-    `).join("");
-    box.querySelectorAll(".faq-trigger").forEach((btn) => {
-      btn.addEventListener("click", () => btn.parentElement.classList.toggle("open"));
-    });
-  }
-
-  function bindDashboardEvents() {
-    document.querySelectorAll(".dash-tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".dash-tab-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        const target = btn.getAttribute("data-tab");
-        document.querySelectorAll(".dash-panel").forEach((p) => p.style.display = p.id === target ? "block" : "none");
+    const slider = document.getElementById("nearbyRadiusSlider");
+    const allTn = document.getElementById("nearbyAllTnToggle");
+    if (slider) {
+      slider.addEventListener("input", () => {
+        state.nearbyRadius = Number(slider.value);
+        state.nearbyAllTn = false;
+        if (allTn) allTn.checked = false;
+        renderNearbyResults();
       });
-    });
-
-    document.getElementById("faqSearchInput")?.addEventListener("input", (e) => renderFaqList(e.target.value));
-
-    document.getElementById("adminAdmissionForm")?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const examId = document.getElementById("admExamId").value;
-      const appOpen = document.getElementById("admAppOpen").value.trim() || "Not Announced Yet";
-      const lastDate = document.getElementById("admLastDate").value.trim() || "Not Announced Yet";
-      const examDate = document.getElementById("admExamDate").value.trim() || "Not Announced Yet";
-      const counseling = document.getElementById("admCounseling").value.trim() || "Not Announced Yet";
-      state.admin.admissionOverrides = state.admin.admissionOverrides || {};
-      const hasCustom = ![appOpen, lastDate, examDate, counseling].every((v) => v === "Not Announced Yet");
-      state.admin.admissionOverrides[examId] = { appOpen, lastDate, examDate, counseling, hasCustom };
-      writeJson(KEYS.ADMIN, state.admin);
-      e.target.reset();
-      alert("2027 Admission update saved in localStorage Demo Console! View admissions.html to see it live.");
-    });
-
-    document.getElementById("admResetDatesBtn")?.addEventListener("click", () => {
-      state.admin.admissionOverrides = {};
-      writeJson(KEYS.ADMIN, state.admin);
-      alert("All 2027 Admission dates reset to official 'Not Announced Yet' defaults.");
-    });
-
-    document.getElementById("adminAddCollegeForm")?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const name = document.getElementById("admColName").value.trim();
-      const dist = document.getElementById("admColDistrict").value.trim() || "Chennai";
-      const type = document.getElementById("admColType").value;
-      const web = document.getElementById("admColWeb").value.trim() || "https://tn.gov.in";
-      if (!name) return;
-      const dObj = getDistricts().find((d) => d.en === dist) || getDistricts()[2];
-      const newObj = {
-        id: "custom_" + Date.now(), district: dist, city: dist, lat: dObj.lat, lng: dObj.lng, website: web,
-        typeCategory: type, feeBand: "moderate", hostel: true, verifiedStatus: "Verified", establishedYear: 2026,
-        en: { id: "custom_" + Date.now(), name, district: dist, city: dist, address: `${dist}, Tamil Nadu`, lat: dObj.lat, lng: dObj.lng, website: web, type, universityAffiliation: "Added via Admin Console", nirfOrNaac: "New Entry", naacOrNirf: "New Entry", admissionEntrance: "Counseling", feeRange: "₹50,000 / yr", facilities: "Modern Campus", notableFor: "Admin Entry", establishedYear: 2026, verifiedStatus: "Verified" },
-        ta: { id: "custom_" + Date.now(), name, district: dist, city: dist, address: dist, lat: dObj.lat, lng: dObj.lng, website: web, type, universityAffiliation: "Admin", nirfOrNaac: "New Entry", naacOrNirf: "New Entry", admissionEntrance: "கலந்தாய்வு", feeRange: "₹50,000 / ஆண்டு", facilities: "வளாகம்", notableFor: "புதிய பதிவு", establishedYear: 2026, verifiedStatus: "Verified" }
-      };
-      newObj.en.id = newObj.id; newObj.ta.id = newObj.id;
-      state.admin.addedColleges.push(newObj);
-      writeJson(KEYS.ADMIN, state.admin);
-      e.target.reset();
-      renderDashboardPage();
-      alert("College added cleanly to localStorage directory!");
-    });
-
-    document.getElementById("runLinkCheckerBtn")?.addEventListener("click", () => {
-      const out = document.getElementById("linkCheckerOutput");
-      const cols = getCollegesList();
-      const valid = cols.filter((c) => /^https?:\/\//i.test(c.website)).length;
-      if (out) out.innerHTML = `<span class="pill-verified">✓ Scanned ${cols.length} Institutional Portals: ${valid} valid HTTPS/HTTP endpoints verified; 0 broken empty links.</span>`;
-    });
-  }
-
-  function wireSharedControls() {
-    document.getElementById("langToggleBtn")?.addEventListener("click", () => {
-      state.lang = state.lang === "en" ? "ta" : "en";
-      localStorage.setItem(KEYS.LANG, state.lang);
-      applyTranslations();
-      renderCurrentPage();
-      updateShortlistUI();
-    });
-
-    document.querySelectorAll(".font-scale-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.fontScale = btn.getAttribute("data-scale");
-        localStorage.setItem(KEYS.FONT, state.fontScale);
-        applyFontScale();
+    }
+    if (allTn) {
+      allTn.addEventListener("change", () => {
+        state.nearbyAllTn = allTn.checked;
+        renderNearbyResults();
       });
-    });
+    }
 
-    document.getElementById("mobileMenuBtn")?.addEventListener("click", () => {
-      const nav = document.getElementById("mainNav");
-      nav?.classList.toggle("mobile-open");
-    });
+    const lvlSel = document.getElementById("nearbyLevelFilter");
+    if (lvlSel) {
+      lvlSel.addEventListener("change", () => {
+        state.nearbyLevel = lvlSel.value;
+        renderNearbyResults();
+      });
+    }
 
-    const drawer = document.getElementById("shortlistDrawer");
-    const backdrop = document.getElementById("drawerBackdrop");
-    const setD = (o) => { drawer?.classList.toggle("open", o); backdrop?.classList.toggle("open", o); };
-    document.getElementById("openShortlistBtn")?.addEventListener("click", () => setD(true));
-    document.getElementById("closeShortlistBtn")?.addEventListener("click", () => setD(false));
-    backdrop?.addEventListener("click", () => setD(false));
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        setD(false);
-        document.getElementById("reportModalBackdrop")?.classList.remove("open");
-        document.getElementById("searchAutocomplete")?.classList.remove("open");
-      }
-    });
+    const deptSel = document.getElementById("nearbyDeptFilter");
+    if (deptSel) {
+      deptSel.addEventListener("change", () => {
+        state.nearbyDept = deptSel.value;
+        renderNearbyResults();
+      });
+    }
   }
 
   function renderCurrentPage() {
-    const p = document.body.getAttribute("data-page");
-    if (p === "home") renderHome();
-    else if (p === "matcher") renderMatcherPage();
-    else if (p === "departments") renderDepartmentsPage();
-    else if (p === "department") renderSingleDepartmentPage();
-    else if (p === "courses") renderCoursesDirectory();
-    else if (p === "course") renderCourseDossierPage();
-    else if (p === "colleges") renderCollegesDirectory();
-    else if (p === "college") renderSingleCollegeProfile();
-    else if (p === "compare") renderCompareHub();
-    else if (p === "scholarships") renderScholarshipsPage();
-    else if (p === "admissions") renderAdmissionsPage();
-    else if (p === "nearby") renderNearbyMapAndList();
-    else if (p === "dashboard") renderDashboardPage();
+    const page = document.body.getAttribute("data-page");
+    if (page === "home") renderHomePage();
+    else if (page === "department") renderDepartmentPage();
+    else if (page === "course") renderCoursePage();
+    else if (page === "nearby") renderNearbyPage();
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    applyFontScale();
     applyTranslations();
-    wireSharedControls();
+    renderDeptDropdownAndFooter();
+    wireGlobalControls();
     updateShortlistUI();
-    renderCurrentPage();
 
-    const p = document.body.getAttribute("data-page");
-    if (p === "home") bindHomeEvents();
-    else if (p === "matcher") bindMatcherEvents();
-    else if (p === "departments") bindDepartmentsEvents();
-    else if (p === "department") bindDepartmentEvents();
-    else if (p === "courses") bindCoursesEvents();
-    else if (p === "course") bindCourseEvents();
-    else if (p === "colleges") bindCollegesEvents();
-    else if (p === "college") bindCollegeProfileEvents();
-    else if (p === "compare") bindCompareEvents();
-    else if (p === "scholarships") bindScholarshipEvents();
-    else if (p === "nearby") bindNearbyEvents();
-    else if (p === "dashboard") bindDashboardEvents();
+    const page = document.body.getAttribute("data-page");
+    renderCurrentPage();
+    if (page === "home") bindHomeEvents();
+    else if (page === "department") bindDepartmentEvents();
+    else if (page === "course") bindCourseEvents();
+    else if (page === "nearby") bindNearbyEvents();
   });
 })();
